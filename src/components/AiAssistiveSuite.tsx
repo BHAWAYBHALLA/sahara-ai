@@ -18,6 +18,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { type LangCode, VOICE_LANGUAGES } from '../data/catalog';
+import { ASSISTIVE_SCENARIOS } from '../data/scenarios';
 import { classifyHandSign } from '../utils/signClassifier';
 
 interface AiAssistiveSuiteProps {
@@ -56,8 +57,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const [camError, setCamError] = useState<string | null>(null);
   const [voiceMode, setVoiceMode] = useState<'write' | 'speak' | 'both'>('both');
   const voiceModeRef = useRef<'write' | 'speak' | 'both'>('both');
-  const [signMode, setSignMode] = useState<'daily' | 'spell'>('daily');
-  const signModeRef = useRef<'daily' | 'spell'>('daily');
+  const [scenarioFilter, setScenarioFilter] = useState<'all' | 'daily' | 'health' | 'mobility' | 'social'>('all');
   const [detectedZone, setDetectedZone] = useState<string>('Tap Write, Speak, or Both to open camera');
   const [holdProgress, setHoldProgress] = useState<number>(0);
   const [speechProcessing, setSpeechProcessing] = useState<boolean>(false);
@@ -76,6 +76,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const camPausedRef = useRef<boolean>(false);
   const isSpeakingRef = useRef<boolean>(false);
   const lastFinalIdxRef = useRef<number>(-1);
+  const lastEmittedRef = useRef<{ text: string; time: number }>({ text: '', time: 0 });
   const speechDebounceRef = useRef<number | null>(null);
   const voiceRecRef = useRef<any>(null);
   const heldGestureRef = useRef<{ name: string; since: number; fired: boolean }>({
@@ -84,7 +85,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     fired: false,
   });
   const eyeClosedSinceRef = useRef<{ since: number; fired: boolean }>({ since: 0, fired: false });
-  const mouthShapeRef = useRef<{ shape: string; since: number; fired: boolean }>({
+  const spatialRef = useRef<{ shape: string; since: number; fired: boolean }>({
     shape: '',
     since: 0,
     fired: false,
@@ -167,7 +168,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     utter.onend = () => {
       setTimeout(() => {
         isSpeakingRef.current = false;
-      }, 350);
+      }, 800);
       setIsSpeaking(false);
       setIsPaused(false);
     };
@@ -243,12 +244,24 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   };
 
   const emitByMode = (text: string) => {
+    const clean = text.trim();
+    if (!clean || isSpeakingRef.current) return;
+    const now = Date.now();
+    // Never repeat the exact same phrase within 8 seconds
+    if (
+      lastEmittedRef.current.text === clean &&
+      now - lastEmittedRef.current.time < 8000
+    ) {
+      return;
+    }
+    lastEmittedRef.current = { text: clean, time: now };
+
     const mode = voiceModeRef.current;
     if (mode === 'write' || mode === 'both') {
-      setMessage(text);
+      setMessage(clean);
     }
     if (mode === 'speak' || mode === 'both') {
-      speakText(text);
+      speakText(clean);
     }
   };
 
@@ -323,17 +336,16 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           }
           ctx.restore();
 
-          // 1. 21-Landmark Sign Language & A-Z Fingerspelling Check (1.0s hold, no repeat)
+          // 1. Unified Smart Sign Language Check (0.55s intentional hold, zero parrot repeat)
           const topGesture = results.gestures?.[0]?.[0];
           const mpGesture = topGesture && topGesture.score >= 0.6 ? topGesture.categoryName : undefined;
           const handLm = results.landmarks?.[0];
           const classified = handLm ? classifyHandSign(handLm, mpGesture) : { letter: null, dailyKey: null, label: null };
 
           let handLabel = handLm ? 'Hand seen' : '—';
-          const isSpell = signModeRef.current === 'spell';
-          const matchToken = isSpell ? classified.letter : classified.dailyKey;
+          const matchToken = classified.dailyKey;
 
-          if (matchToken && classified.label) {
+          if (matchToken && classified.label && !isSpeakingRef.current) {
             handLabel = classified.label;
             const now = Date.now();
             if (heldGestureRef.current.name !== matchToken) {
@@ -342,32 +354,21 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               setDetectedZone(`Holding: ${classified.label}...`);
             } else {
               const elapsed = now - heldGestureRef.current.since;
-              const pct = Math.min(100, Math.round((elapsed / 450) * 100));
+              const pct = Math.min(100, Math.round((elapsed / 550) * 100));
               setHoldProgress(pct);
 
-              if (elapsed >= 450 && !heldGestureRef.current.fired) {
+              if (elapsed >= 550 && !heldGestureRef.current.fired) {
                 heldGestureRef.current.fired = true;
-                if (isSpell && classified.letter) {
-                  setDetectedZone(`Spelled Letter: ${classified.letter}`);
-                  const mode = voiceModeRef.current;
-                  if (mode === 'write' || mode === 'both') {
-                    setMessage((prev) => `${prev}${classified.letter}`);
-                  }
-                  if (mode === 'speak' || mode === 'both') {
-                    speakText(classified.letter);
-                  }
-                } else if (classified.dailyKey) {
-                  setDetectedZone(`Sign: ${classified.label}`);
-                  emitByMode(getDailyPhraseByKey(classified.dailyKey));
-                }
+                setDetectedZone(`Sign: ${classified.label}`);
+                emitByMode(getDailyPhraseByKey(matchToken));
               }
             }
-          } else {
+          } else if (!matchToken) {
             heldGestureRef.current = { name: '', since: 0, fired: false };
             setHoldProgress(0);
           }
 
-          // 2. Face: Eye-Hold (1.0s) & Silent Mouth-Shape (Wide Open = Medical, Round "Ooo" = Water)
+          // 2. Face & Spatial Body-Language (Eye-Hold 1.2s + Hand near Mouth/Ear — zero random Hello spam!)
           let eyeStatus = 'Open';
           let mouthPct = 0;
 
@@ -379,16 +380,15 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             const blinkL = getScore('eyeBlinkLeft');
             const blinkR = getScore('eyeBlinkRight');
             const jawOpen = getScore('jawOpen');
-            const pucker = getScore('mouthPucker');
             mouthPct = Math.min(100, Math.round(jawOpen * 160));
 
             const now = Date.now();
-            if (blinkL > 0.65 && blinkR > 0.65) {
+            if (blinkL > 0.68 && blinkR > 0.68) {
               eyeStatus = 'Eyes Closed...';
               if (eyeClosedSinceRef.current.since === 0) {
                 eyeClosedSinceRef.current = { since: now, fired: false };
               } else if (
-                now - eyeClosedSinceRef.current.since >= 1000 &&
+                now - eyeClosedSinceRef.current.since >= 1200 &&
                 !eyeClosedSinceRef.current.fired
               ) {
                 eyeClosedSinceRef.current.fired = true;
@@ -398,37 +398,6 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               }
             } else {
               eyeClosedSinceRef.current = { since: 0, fired: false };
-            }
-
-            // Realistic silent mouth & facial expression triggers (only when no hand sign is held, 400ms hold, 1-shot lock until relaxed)
-            const p = getActivePhrases();
-            const smile = (getScore('mouthSmileLeft') + getScore('mouthSmileRight')) / 2;
-            let mShape = '';
-            let mText = '';
-            if (jawOpen >= 0.38) {
-              mShape = 'Wide Open (Medical/Help)';
-              mText = p.medical;
-            } else if (pucker > 0.45 && jawOpen < 0.25) {
-              mShape = 'Round "Ooo" (Water)';
-              mText = p.water;
-            } else if (smile > 0.45 && jawOpen < 0.25) {
-              mShape = 'Smile (Thank You)';
-              mText = p.thanks;
-            } else if (jawOpen >= 0.18 && jawOpen < 0.38) {
-              mShape = 'Mouth Talking (Hello / Active)';
-              mText = p.hello || 'Hello!';
-            }
-
-            if (mShape && !matchToken && !isSpeakingRef.current) {
-              if (mouthShapeRef.current.shape !== mShape) {
-                mouthShapeRef.current = { shape: mShape, since: now, fired: false };
-              } else if (now - mouthShapeRef.current.since >= 400 && !mouthShapeRef.current.fired) {
-                mouthShapeRef.current.fired = true;
-                setDetectedZone(`Expression: ${mShape}`);
-                emitByMode(mText);
-              }
-            } else if (!mShape) {
-              mouthShapeRef.current = { shape: '', since: 0, fired: false };
             }
 
             // Spatial Body-Language: Hand near Mouth (Eating/Food) or Hand near Ear (Music)
@@ -462,16 +431,18 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               }
 
               if (spatialKey) {
-                if (mouthShapeRef.current.shape !== spatialKey) {
-                  mouthShapeRef.current = { shape: spatialKey, since: now, fired: false };
+                if (spatialRef.current.shape !== spatialKey) {
+                  spatialRef.current = { shape: spatialKey, since: now, fired: false };
                 } else if (
-                  now - mouthShapeRef.current.since >= 450 &&
-                  !mouthShapeRef.current.fired
+                  now - spatialRef.current.since >= 550 &&
+                  !spatialRef.current.fired
                 ) {
-                  mouthShapeRef.current.fired = true;
+                  spatialRef.current.fired = true;
                   setDetectedZone(spatialKey);
                   emitByMode(spatialText);
                 }
+              } else {
+                spatialRef.current = { shape: '', since: 0, fired: false };
               }
             }
           }
@@ -860,30 +831,47 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               </select>
             </div>
 
-            <p className="text-sm sm:text-base font-bold text-teal-800">
-              Tap any big button below and your phone/computer will speak for you:
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm sm:text-base font-bold text-teal-800">
+                Tap any everyday situation below to speak immediately:
+              </p>
+              <div className="flex flex-wrap gap-1">
+                {(['all', 'daily', 'health', 'mobility', 'social'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setScenarioFilter(cat)}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold capitalize transition ${
+                      scenarioFilter === cat
+                        ? 'bg-teal-700 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {[
-                { label: 'Water / Help', text: activeVoiceLang.phrases.water },
-                { label: 'Speak Slowly', text: activeVoiceLang.phrases.slowly },
-                { label: 'Ramp / Lift', text: activeVoiceLang.phrases.ramp },
-                { label: 'Medical Help', text: activeVoiceLang.phrases.medical },
-                { label: 'Thank You', text: activeVoiceLang.phrases.thanks },
-              ].map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  onClick={() => {
-                    setMessage(p.text);
-                    speakText(p.text);
-                  }}
-                  className="min-h-[48px] rounded-2xl border-2 border-teal-200 bg-teal-50 px-3 py-3 text-sm font-bold text-teal-900 hover:bg-teal-100 transition text-center"
-                >
-                  {p.label}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[210px] overflow-y-auto pr-1">
+              {ASSISTIVE_SCENARIOS.filter(
+                (s) => scenarioFilter === 'all' || s.category === scenarioFilter
+              ).map((s) => {
+                const text = voiceLangCode.startsWith('hi') ? s.hi : s.en;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      setMessage(text);
+                      speakText(text);
+                    }}
+                    className="min-h-[44px] rounded-2xl border-2 border-teal-200 bg-teal-50 px-3 py-2 text-xs sm:text-sm font-bold text-teal-900 hover:bg-teal-100 transition text-center"
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
             </div>
 
             <label htmlFor="aac-input" className="block text-sm font-semibold text-slate-800 pt-1">
@@ -995,39 +983,10 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           {/* Direct Camera + Mode Controls (Click Write Now, Speak Now, or Both -> Camera Opens Immediately) */}
           <div className="lg:col-span-2 rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 flex flex-col justify-between gap-3">
             <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-800">
-                  <Hand className="h-4 w-4" aria-hidden="true" />
-                  Tap Any Mode to Open Camera:
-                </span>
-                <div className="inline-flex rounded-xl border border-slate-300 bg-white p-0.5 text-[11px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSignMode('daily');
-                      signModeRef.current = 'daily';
-                    }}
-                    className={`rounded-lg px-2.5 py-1 transition ${
-                      signMode === 'daily' ? 'bg-teal-700 text-white' : 'text-slate-700'
-                    }`}
-                  >
-                    Daily Signs
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSignMode('spell');
-                      signModeRef.current = 'spell';
-                      setMessage('');
-                    }}
-                    className={`rounded-lg px-2.5 py-1 transition ${
-                      signMode === 'spell' ? 'bg-teal-700 text-white' : 'text-slate-700'
-                    }`}
-                  >
-                    A–Z Spell
-                  </button>
-                </div>
-              </div>
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-800">
+                <Hand className="h-4 w-4" aria-hidden="true" />
+                Tap Any Mode to Open Camera:
+              </span>
 
               <div className="grid grid-cols-3 gap-2" role="group" aria-label="Camera Gesture Mode">
                 <button
@@ -1147,15 +1106,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-snug pt-0.5">
-                  {signMode === 'spell' ? (
-                    <>
-                      <strong>A–Z Sign Spelling (Hold 1s):</strong> All 26 A–Z handshapes supported — builds your custom word letter-by-letter.
-                    </>
-                  ) : (
-                    <>
-                      <strong>Daily Signs (0.45s Hold):</strong> Open Hand = Hello • 1 = Water • 2 = Thanks • 3 = Lift • 4 = Washroom • Pinky = Food • OK = Fine • Call = Family • Fist = Medical • Up/Down = Yes/No
-                    </>
-                  )}
+                  <strong>Smart Signs (Hold 0.5s):</strong> Open Hand = Hello • Thumbs Up/Down = Yes/No • 1 = Water • 2 = Thanks • 3 = Lift • 4 = Washroom • Hand at Mouth = Food • Hand at Ear = Music • Fist = Medical • Hold Eyes 1.2s = Help
                 </p>
               </div>
 
