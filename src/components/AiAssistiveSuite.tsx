@@ -22,7 +22,7 @@ import {
 import { type LangCode, VOICE_LANGUAGES } from '../data/catalog';
 import { ASSISTIVE_SCENARIOS } from '../data/scenarios';
 import { classifyHandSign } from '../utils/signClassifier';
-import { classifyViseme } from '../utils/visemeClassifier';
+import { classifyViseme, classifyEmotion } from '../utils/visemeClassifier';
 
 interface AiAssistiveSuiteProps {
   lang: LangCode;
@@ -69,7 +69,8 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     hand: string;
     eyes: string;
     mouth: number;
-  }>({ hand: '—', eyes: 'Open', mouth: 0 });
+    mood: string;
+  }>({ hand: '—', eyes: 'Open', mouth: 0, mood: 'Calm' });
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -401,14 +402,17 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             setHoldProgress(0);
           }
 
-          // 2. Face & Spatial Body-Language (Eye-Hold 1.2s + Hand near Mouth/Ear — zero random Hello spam!)
+          // 2. Face: Eye-Hold (1.2s), Viseme Lip-Shape & Live Emotion (Happy/Excited/Angry/Sad)
           let eyeStatus = 'Open';
           let mouthPct = 0;
+          let moodLabel = 'Calm';
 
           if (faceResults?.faceBlendshapes?.[0]?.categories) {
             const cats = faceResults.faceBlendshapes[0].categories;
             const getScore = (name: string) =>
               cats.find((c) => c.categoryName === name)?.score ?? 0;
+
+            moodLabel = classifyEmotion(getScore);
 
             const blinkL = getScore('eyeBlinkLeft');
             const blinkR = getScore('eyeBlinkRight');
@@ -542,7 +546,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             }
           }
 
-          setBodySignals({ hand: handLabel, eyes: eyeStatus, mouth: mouthPct });
+          setBodySignals({ hand: handLabel, eyes: eyeStatus, mouth: mouthPct, mood: moodLabel });
         }
       }
       animRef.current = requestAnimationFrame(loop);
@@ -1256,18 +1260,22 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     style={speechProcessing ? undefined : { width: `${holdProgress}%` }}
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 pt-1 text-[11px]">
-                  <div className="rounded-lg bg-white border border-slate-200 px-2 py-1 text-center">
+                <div className="grid grid-cols-4 gap-1.5 pt-1 text-[11px]">
+                  <div className="rounded-lg bg-white border border-slate-200 px-1.5 py-1 text-center">
                     <span className="block text-slate-500">Hand</span>
                     <strong className="text-slate-900 truncate block">{bodySignals.hand}</strong>
                   </div>
-                  <div className="rounded-lg bg-white border border-slate-200 px-2 py-1 text-center">
+                  <div className="rounded-lg bg-white border border-slate-200 px-1.5 py-1 text-center">
                     <span className="block text-slate-500">Eyes</span>
                     <strong className="text-slate-900 truncate block">{bodySignals.eyes}</strong>
                   </div>
-                  <div className="rounded-lg bg-white border border-slate-200 px-2 py-1 text-center">
+                  <div className="rounded-lg bg-white border border-slate-200 px-1.5 py-1 text-center">
                     <span className="block text-slate-500">Mouth</span>
                     <strong className="text-slate-900">{bodySignals.mouth}%</strong>
+                  </div>
+                  <div className="rounded-lg bg-white border border-slate-200 px-1.5 py-1 text-center">
+                    <span className="block text-slate-500">Mood</span>
+                    <strong className="text-teal-800 truncate block">{bodySignals.mood}</strong>
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-snug pt-0.5">

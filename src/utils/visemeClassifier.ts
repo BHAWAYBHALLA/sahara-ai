@@ -45,3 +45,32 @@ export function classifyViseme(
 
   return { code: 'REST', label: 'Relaxed' };
 }
+
+export type EmotionLabel = 'Happy' | 'Excited' | 'Angry' | 'Sad / Pain' | 'Calm';
+
+/**
+ * Classifies MediaPipe FaceLandmarker blendshapes into live facial emotions:
+ * Happy, Excited, Angry, Sad / Pain, or Calm.
+ */
+export function classifyEmotion(getScore: (name: string) => number): EmotionLabel {
+  const smile = (getScore('mouthSmileLeft') + getScore('mouthSmileRight')) / 2;
+  const browDown = (getScore('browDownLeft') + getScore('browDownRight')) / 2;
+  const browUp = getScore('browInnerUp');
+  const eyeWide = (getScore('eyeWideLeft') + getScore('eyeWideRight')) / 2;
+  const frown = (getScore('mouthFrownLeft') + getScore('mouthFrownRight')) / 2;
+  const jawOpen = getScore('jawOpen');
+
+  if (browDown >= 0.35 && (frown >= 0.25 || jawOpen < 0.2)) {
+    return 'Angry';
+  }
+  if (browUp >= 0.35 && eyeWide >= 0.28 && jawOpen >= 0.2) {
+    return 'Excited';
+  }
+  if (smile >= 0.42) {
+    return 'Happy';
+  }
+  if (frown >= 0.32 && browUp >= 0.2) {
+    return 'Sad / Pain';
+  }
+  return 'Calm';
+}
