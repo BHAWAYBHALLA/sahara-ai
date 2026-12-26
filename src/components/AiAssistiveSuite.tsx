@@ -4,7 +4,6 @@ import {
   Volume2,
   Mic,
   MicOff,
-  Camera,
   CameraOff,
   AlertTriangle,
   Footprints,
@@ -48,10 +47,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const [camLoading, setCamLoading] = useState(false);
   const [camPaused, setCamPaused] = useState(false);
   const [camError, setCamError] = useState<string | null>(null);
-  const [voiceInputActive, setVoiceInputActive] = useState(false);
   const [voiceMode, setVoiceMode] = useState<'write' | 'speak' | 'both'>('both');
   const voiceModeRef = useRef<'write' | 'speak' | 'both'>('both');
-  const [detectedZone, setDetectedZone] = useState<string>('Camera off');
+  const [detectedZone, setDetectedZone] = useState<string>('Tap Write, Speak, or Both to open camera');
   const [holdProgress, setHoldProgress] = useState<number>(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -60,7 +58,6 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const animRef = useRef<number | null>(null);
   const recognizerRef = useRef<GestureRecognizer | null>(null);
   const camPausedRef = useRef<boolean>(false);
-  const voiceRecRef = useRef<any>(null);
   const heldGestureRef = useRef<{ name: string; since: number; fired: boolean }>({
     name: '',
     since: 0,
@@ -97,11 +94,6 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     return () => {
       stopCamera();
       stopSos();
-      try {
-        voiceRecRef.current?.stop();
-      } catch {
-        // ignore
-      }
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
@@ -271,85 +263,22 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     animRef.current = requestAnimationFrame(loop);
   };
 
-  // Smart cleanup for fragmented/repeated speech without altering user intent
-  const smartCleanupPhrase = (raw: string): string => {
-    const cleaned = raw
-      .replace(/\b(um+|uh+|er+|ah+)\b/gi, '')
-      .replace(/\b(\w+)(\s+\1)+\b/gi, '$1')
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (!cleaned) return '';
-    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-  };
+  const openCameraInMode = async (mode: 'write' | 'speak' | 'both') => {
+    setVoiceMode(mode);
+    voiceModeRef.current = mode;
 
-  // Listen to what the user actually speaks, and run Write Only / Speak Only / Both
-  const toggleVoiceToText = () => {
-    if (voiceInputActive) {
-      try {
-        voiceRecRef.current?.stop();
-      } catch {
-        // ignore
-      }
-      setVoiceInputActive(false);
-      return;
-    }
-
-    setCamError(null);
-    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setCamError('Voice-to-Text works best in Chrome or Edge.');
-      return;
-    }
-
-    const rec = new SpeechRec();
-    rec.lang = SPEECH_LANG_MAP[lang];
-    rec.continuous = true;
-    rec.interimResults = true;
-
-    rec.onresult = (event: any) => {
-      let fullText = '';
-      let isFinalNow = false;
-      for (let i = 0; i < event.results.length; i++) {
-        fullText += event.results[i][0].transcript + ' ';
-        if (i === event.results.length - 1 && event.results[i].isFinal) {
-          isFinalNow = true;
-        }
-      }
-      const formatted = smartCleanupPhrase(fullText);
-      const mode = voiceModeRef.current;
-
-      if (formatted) {
-        if (mode === 'write' || mode === 'both') {
-          setMessage(formatted);
-        }
-        if (isFinalNow && (mode === 'speak' || mode === 'both')) {
-          const latestChunk = smartCleanupPhrase(
-            event.results[event.results.length - 1][0].transcript
-          );
-          if (latestChunk) speakText(latestChunk);
-        }
-      }
-    };
-
-    rec.onerror = () => {
-      setCamError('Please allow microphone access so Sahara AI can hear what you say.');
-      setVoiceInputActive(false);
-    };
-    rec.onend = () => setVoiceInputActive(false);
-
-    voiceRecRef.current = rec;
-    rec.start();
-    setVoiceInputActive(true);
-  };
-
-  const toggleCamera = async () => {
+    // If camera is already active, just switch mode and unpause
     if (camActive) {
-      stopCamera();
+      camPausedRef.current = false;
+      setCamPaused(false);
+      setDetectedZone(`Mode: ${mode === 'write' ? 'Write Now' : mode === 'speak' ? 'Speak Now' : 'Both'} — Show hand sign`);
       return;
     }
+
+    if (camLoading) return;
     setCamError(null);
     setCamLoading(true);
-    setDetectedZone('Loading AI Hand Model...');
+    setDetectedZone('Opening Camera & AI...');
     try {
       if (!recognizerRef.current) {
         const vision = await FilesetResolver.forVisionTasks(
@@ -375,11 +304,13 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
       }
+      camPausedRef.current = false;
+      setCamPaused(false);
       setCamActive(true);
-      setDetectedZone('Show your hand in camera...');
+      setDetectedZone('Show your hand sign in camera...');
       startTrackingLoop();
     } catch {
-      setCamError('Camera or AI model could not start. Please allow camera permission and check internet.');
+      setCamError('Please allow camera permission so Sahara AI can see your hand signs.');
     } finally {
       setCamLoading(false);
     }
@@ -397,7 +328,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     heldGestureRef.current = { name: '', since: 0, fired: false };
     setCamActive(false);
     setHoldProgress(0);
-    setDetectedZone('Camera off');
+    setDetectedZone('Tap Write, Speak, or Both to open camera');
   };
 
   const toggleCaptions = () => {
@@ -677,22 +608,20 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             </div>
           </div>
 
-          {/* Voice-to-Text + Camera Lip Mirror Box */}
+          {/* Direct Camera + Mode Controls (Click Write Now, Speak Now, or Both -> Camera Opens Immediately) */}
           <div className="lg:col-span-2 rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 flex flex-col justify-between gap-3">
             <div className="space-y-2.5">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-800">
                 <Hand className="h-4 w-4" aria-hidden="true" />
-                Choose Mode: Write, Speak, or Both
+                Tap Any Mode to Open Camera:
               </span>
 
-              <div className="grid grid-cols-3 gap-2" role="group" aria-label="Voice Output Mode">
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label="Camera Gesture Mode">
                 <button
                   type="button"
-                  onClick={() => {
-                    setVoiceMode('write');
-                    voiceModeRef.current = 'write';
-                  }}
-                  aria-pressed={voiceMode === 'write'}
+                  disabled={camLoading}
+                  onClick={() => openCameraInMode('write')}
+                  aria-pressed={camActive && voiceMode === 'write'}
                   className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 text-xs font-extrabold transition border-2 shadow-sm ${
                     voiceMode === 'write'
                       ? 'border-teal-700 bg-teal-700 text-white shadow-md scale-[1.02]'
@@ -700,16 +629,14 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                   }`}
                 >
                   <PenLine className="h-5 w-5" aria-hidden="true" />
-                  <span>Write Only</span>
+                  <span>Write Now</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setVoiceMode('speak');
-                    voiceModeRef.current = 'speak';
-                  }}
-                  aria-pressed={voiceMode === 'speak'}
+                  disabled={camLoading}
+                  onClick={() => openCameraInMode('speak')}
+                  aria-pressed={camActive && voiceMode === 'speak'}
                   className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 text-xs font-extrabold transition border-2 shadow-sm ${
                     voiceMode === 'speak'
                       ? 'border-teal-700 bg-teal-700 text-white shadow-md scale-[1.02]'
@@ -717,16 +644,14 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                   }`}
                 >
                   <Mic className="h-5 w-5" aria-hidden="true" />
-                  <span>Speak Only</span>
+                  <span>Speak Now</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setVoiceMode('both');
-                    voiceModeRef.current = 'both';
-                  }}
-                  aria-pressed={voiceMode === 'both'}
+                  disabled={camLoading}
+                  onClick={() => openCameraInMode('both')}
+                  aria-pressed={camActive && voiceMode === 'both'}
                   className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 text-xs font-extrabold transition border-2 shadow-sm ${
                     voiceMode === 'both'
                       ? 'border-teal-700 bg-teal-700 text-white shadow-md scale-[1.02]'
@@ -743,34 +668,15 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               </div>
 
               <p className="text-xs text-slate-600">
-                {voiceMode === 'write'
-                  ? 'Writes what you say into the box silently.'
+                {camLoading
+                  ? 'Opening camera & AI hand reader...'
+                  : voiceMode === 'write'
+                  ? 'Write Now: Camera reads your hand sign and writes it silently.'
                   : voiceMode === 'speak'
-                  ? 'Speaks what you say aloud in a clear voice.'
-                  : 'Cleans up what you say, writes it, and speaks it clearly.'}
+                  ? 'Speak Now: Camera reads your hand sign and speaks it aloud.'
+                  : 'Both: Camera reads your hand sign, writes it, and speaks it.'}
               </p>
             </div>
-
-            <button
-              type="button"
-              onClick={toggleVoiceToText}
-              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold transition ${
-                voiceInputActive
-                  ? 'bg-rose-600 text-white hover:bg-rose-700 animate-pulse'
-                  : 'bg-teal-700 text-white hover:bg-teal-800'
-              }`}
-            >
-              {voiceInputActive ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              <span>
-                {voiceInputActive
-                  ? 'Stop Listening'
-                  : voiceMode === 'write'
-                  ? 'Listen & Write Now'
-                  : voiceMode === 'speak'
-                  ? 'Listen & Speak Now'
-                  : 'Listen, Write & Speak'}
-              </span>
-            </button>
 
             <div className="relative aspect-video overflow-hidden rounded-xl border border-slate-300 bg-slate-900 flex items-center justify-center">
               <video
@@ -789,7 +695,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
               {!camActive && (
                 <span className="px-4 text-center text-xs text-slate-300">
-                  Start Camera to show hand signs (1 Finger = Water, 2 Fingers = Thanks, Fist = Medical Help, Open Hand = Speak Slowly).
+                  {camLoading
+                    ? 'Starting Camera...'
+                    : 'Tap Write Now, Speak Now, or Both above — the camera will open right here.'}
                 </span>
               )}
             </div>
@@ -811,38 +719,31 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
             {camError && <p className="text-xs font-semibold text-amber-800">{camError}</p>}
 
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={camLoading}
-                onClick={toggleCamera}
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-bold text-slate-900 hover:border-teal-700 disabled:opacity-60"
-              >
-                {camActive ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
-                <span>
-                  {camLoading
-                    ? 'Starting AI Camera...'
-                    : camActive
-                    ? 'Stop Camera'
-                    : 'Start Hand-Sign Camera'}
-                </span>
-              </button>
-              {camActive && (
+            {camActive && (
+              <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     const next = !camPaused;
                     camPausedRef.current = next;
                     setCamPaused(next);
-                    setDetectedZone(next ? 'Mirror Paused' : 'Camera Active');
+                    setDetectedZone(next ? 'Camera Paused' : 'Show your hand sign...');
                   }}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border-2 border-amber-500 bg-amber-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-amber-900 hover:bg-amber-100"
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-amber-500 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100"
                 >
                   {camPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
                   <span>{camPaused ? 'Resume' : 'Pause'}</span>
                 </button>
-              )}
-            </div>
+                <button
+                  type="button"
+                  onClick={stopCamera}
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-rose-500 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-900 hover:bg-rose-100"
+                >
+                  <CameraOff className="h-4 w-4" />
+                  <span>Stop Camera</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
