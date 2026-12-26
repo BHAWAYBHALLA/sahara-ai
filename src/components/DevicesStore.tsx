@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ShoppingBag, Info, X, Plus, Trash2, CheckCircle, Globe } from 'lucide-react';
+import { ShoppingBag, Info, X, Plus, Trash2, CheckCircle, Globe, MessageCircle } from 'lucide-react';
 import {
   ASSISTIVE_DEVICES,
   type AssistiveDevice,
   CURRENCY_RATES,
   type CurrencyCode,
 } from '../data/catalog';
+import { AiRecommender } from './AiRecommender';
 
 export const DevicesStore: React.FC = () => {
   const [category, setCategory] = useState<'all' | AssistiveDevice['category']>('all');
@@ -44,7 +45,9 @@ export const DevicesStore: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      <AiRecommender onSelectDevice={(device) => setSelectedDevice(device)} />
+
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter devices by category">
           {[
@@ -300,6 +303,19 @@ export const DevicesStore: React.FC = () => {
                     Request Global Sourcing Quote
                   </button>
                 )}
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    `Hello Sahara AI! I would like pricing & delivery details for:\n${cart
+                      .map((i) => `- ${i.name} (${formatPrice(i.priceUSD)})`)
+                      .join('\n')}\nContact: ${buyerContact || 'Not provided'}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-2.5 text-xs sm:text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>Send Request on WhatsApp</span>
+                </a>
               </form>
             )}
           </div>
