@@ -74,3 +74,16 @@
   stroke-dashoffset: 360;
   animation: sahara-draw 1.15s ease-out 0.22s forwards;
 }
+
+@keyframes ambulance-bounce {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.ambulance-drive {
+  animation: ambulance-bounce 0.55s ease-in-out infinite;
+}

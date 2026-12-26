@@ -8,6 +8,8 @@ import {
   Cross,
   Ambulance,
   ClipboardList,
+  Search,
+  X,
 } from 'lucide-react';
 import { type AssistiveDevice, type LangCode, UI_COPY } from './data/catalog';
 import { AccessibilityBar } from './components/AccessibilityBar';
@@ -15,6 +17,38 @@ import { MedicalPreloader } from './components/MedicalPreloader';
 import { AiAssistiveSuite } from './components/AiAssistiveSuite';
 import { DevicesStore } from './components/DevicesStore';
 import { MedicalCareHub } from './components/MedicalCareHub';
+
+const SITE_SEARCH_ITEMS: {
+  title: string;
+  tag: string;
+  step?: 'speak' | 'doctors' | 'tools' | 'store';
+  toolTab?: 'speech' | 'captions' | 'mobility';
+  url?: string;
+}[] = [
+  { title: 'OPD Speak Desk (Mouth, Signs & Mic)', tag: 'AI Tool', step: 'speak', toolTab: 'speech' },
+  { title: 'Doctor Captions (Live Hearing Text)', tag: 'AI Tool', step: 'speak', toolTab: 'captions' },
+  { title: 'Emergency 108 & SOS Alarm', tag: 'Urgent', url: 'tel:108' },
+  { title: 'General OPD / Family Physician', tag: 'Doctor', url: 'https://www.google.com/maps/search/general+physician+OPD+doctor+near+me' },
+  { title: 'Dental (Tooth Implant, Bridging & Root Canal)', tag: 'Doctor', url: 'https://www.google.com/maps/search/dental+implant+bridging+dentist+clinic+near+me' },
+  { title: 'Neurology (Brain & Nerves)', tag: 'Doctor', url: 'https://www.google.com/maps/search/neurologist+nerve+specialist+near+me' },
+  { title: 'Cardiology (Heart & BP)', tag: 'Doctor', url: 'https://www.google.com/maps/search/cardiologist+heart+specialist+near+me' },
+  { title: 'Orthopedics (Bones & Joints)', tag: 'Doctor', url: 'https://www.google.com/maps/search/orthopedic+bone+doctor+near+me' },
+  { title: 'Eye / Vision & Opticians (Glasses)', tag: 'Doctor', url: 'https://www.google.com/maps/search/eye+specialist+and+optician+near+me' },
+  { title: 'ENT & Speech Therapy', tag: 'Doctor', url: 'https://www.google.com/maps/search/ENT+and+speech+specialist+near+me' },
+  { title: 'Free Govt Doctor (eSanjeevani)', tag: 'Doctor', url: 'https://esanjeevani.mohfw.gov.in/' },
+  { title: 'X-Ray, MRI, CT Scan & Blood Labs', tag: 'Labs', url: 'https://www.google.com/maps/search/xray+MRI+CT+scan+blood+test+lab+near+me' },
+  { title: '24/7 Chemists & Medicines (1mg / Apollo)', tag: 'Medicines', url: 'https://www.1mg.com/' },
+  { title: 'Jan Aushadhi Affordable Medicines', tag: 'Medicines', url: 'https://www.google.com/maps/search/Jan+Aushadhi+Kendra+near+me' },
+  { title: 'Medicine & Dose Reminder', tag: 'Tool', step: 'tools' },
+  { title: 'Prescription & Lab Report Upload', tag: 'Tool', step: 'tools' },
+  { title: 'Ambulance Live GPS Dispatch', tag: 'Tool', step: 'tools' },
+  { title: 'Health Records Vault & ABHA ID', tag: 'Tool', step: 'tools' },
+  { title: 'Blood Bank (e-RaktKosh) & ICU Beds', tag: 'Urgent', url: 'https://eraktkosh.mohfw.gov.in/' },
+  { title: 'Senior Citizens Elder Line (14567)', tag: 'Seniors', url: 'tel:14567' },
+  { title: 'Medical Insurance (Niramaya / Ayushman)', tag: 'Insurance', step: 'doctors' },
+  { title: 'Electrolarynx, Hearing Aid, Smart Cane & Walker', tag: 'Store', step: 'store' },
+  { title: 'BP Monitor, Glucometer, Oximeter & Machines', tag: 'Store', url: 'https://www.1mg.com/categories/medical-devices-16' },
+];
 
 export function App() {
   const [lang, setLang] = useState<LangCode>('en');
@@ -25,6 +59,16 @@ export function App() {
   const [activeStep, setActiveStep] = useState<'speak' | 'doctors' | 'tools' | 'store'>('speak');
   const [activeToolTab, setActiveToolTab] = useState<'speech' | 'captions' | 'mobility'>('speech');
   const [externalDevice, setExternalDevice] = useState<AssistiveDevice | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+
+  const searchResults = searchQuery.trim()
+    ? SITE_SEARCH_ITEMS.filter(
+        (item) =>
+          item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          item.tag.toLowerCase().includes(searchQuery.toLowerCase())
+      ).slice(0, 7)
+    : [];
 
   const copy = UI_COPY[lang];
 
@@ -286,6 +330,76 @@ export function App() {
           </span>
         </div>
       </footer>
+
+      {/* Right-Center Live Global Search Bar */}
+      <div className="fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end">
+        <div
+          className={`flex items-center gap-2 rounded-full border-2 bg-white/95 px-3 py-2 shadow-xl backdrop-blur-md transition-all ${
+            searchFocused || searchQuery
+              ? 'w-64 sm:w-80 border-teal-700'
+              : 'w-40 sm:w-48 border-slate-300 hover:border-teal-600'
+          }`}
+        >
+          <Search className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
+          <input
+            type="search"
+            value={searchQuery}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => window.setTimeout(() => setSearchFocused(false), 180)}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search anything..."
+            aria-label="Live search across Sahara AI"
+            className="w-full bg-transparent text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="rounded-full p-0.5 text-slate-400 hover:text-slate-700"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        {(searchFocused || searchQuery) && searchResults.length > 0 && (
+          <div className="mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl space-y-1">
+            {searchResults.map((item) =>
+              item.url ? (
+                <a
+                  key={item.title}
+                  href={item.url}
+                  target={item.url.startsWith('http') ? '_blank' : undefined}
+                  rel={item.url.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  onClick={() => setSearchQuery('')}
+                  className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-teal-900"
+                >
+                  <span className="truncate">{item.title}</span>
+                  <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
+                    {item.tag}
+                  </span>
+                </a>
+              ) : (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={() => {
+                    if (item.step) jumpToStep(item.step, item.toolTab);
+                    setSearchQuery('');
+                  }}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-teal-900"
+                >
+                  <span className="truncate">{item.title}</span>
+                  <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
+                    {item.tag}
+                  </span>
+                </button>
+              )
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
