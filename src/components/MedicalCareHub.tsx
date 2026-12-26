@@ -11,6 +11,9 @@ import {
   Pill,
   MapPin,
   HeartHandshake,
+  Upload,
+  Navigation,
+  FileText,
 } from 'lucide-react';
 
 interface ChatMsg {
@@ -70,6 +73,47 @@ export const MedicalCareHub: React.FC = () => {
     },
   ]);
   const [input, setInput] = useState('');
+
+  // Ambulance GPS Dispatch State
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsStatus, setGpsStatus] = useState<string>('Tap below to get your exact GPS location for 108 / family.');
+
+  // Prescription & Report Uploader State
+  const [rxFileName, setRxFileName] = useState<string | null>(null);
+  const [rxPreviewUrl, setRxPreviewUrl] = useState<string | null>(null);
+  const [rxNotes, setRxNotes] = useState<string>('');
+
+  const handleGetLocation = () => {
+    if (!('geolocation' in navigator)) {
+      setGpsStatus('GPS is not supported on this browser.');
+      return;
+    }
+    setGpsStatus('Fetching your exact GPS location...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setGpsStatus('Live GPS location locked! Share directly with Ambulance / Family.');
+      },
+      () => {
+        setGpsStatus('Location permission denied. Please allow location access to share GPS.');
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
+  const handleRxUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setRxFileName(file.name);
+    if (file.type.startsWith('image/')) {
+      setRxPreviewUrl(URL.createObjectURL(file));
+    } else {
+      setRxPreviewUrl(null);
+    }
+    setRxNotes(
+      'Prescription uploaded! For handwritten doctor notes, always verify exact dosage with a licensed pharmacist before taking medicine.'
+    );
+  };
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -220,6 +264,136 @@ export const MedicalCareHub: React.FC = () => {
                 <MapPin className="h-3.5 w-3.5 text-teal-700" />
               </a>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Prescription / Report Reader & Ambulance GPS Dispatch */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Prescription & Lab Report Uploader */}
+        <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white">
+              <FileText className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">
+                Prescription &amp; Lab Report Desk
+              </h2>
+              <p className="text-xs text-slate-600">
+                Upload doctor prescription photo or PDF to share with chemist or family
+              </p>
+            </div>
+          </div>
+
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-teal-300 bg-teal-50/50 p-5 text-center hover:bg-teal-50 transition">
+            <Upload className="h-6 w-6 text-teal-700" aria-hidden="true" />
+            <span className="text-xs sm:text-sm font-bold text-teal-900">
+              {rxFileName ? `Selected: ${rxFileName}` : 'Tap to Upload Prescription (Photo / PDF)'}
+            </span>
+            <input
+              type="file"
+              accept="image/*,.pdf"
+              onChange={handleRxUpload}
+              className="hidden"
+            />
+          </label>
+
+          {rxPreviewUrl && (
+            <img
+              src={rxPreviewUrl}
+              alt="Uploaded prescription preview"
+              className="max-h-44 w-full rounded-xl object-contain border border-slate-200 bg-slate-50"
+            />
+          )}
+
+          {rxNotes && (
+            <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+              {rxNotes}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                `Hello Chemist / Doctor, I am sharing my prescription (${rxFileName || 'attached in chat'}) via Sahara Care Portal. Please confirm medicine availability & dosage.`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-800"
+            >
+              <span>Send to Chemist on WhatsApp</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </div>
+
+        {/* Ambulance Live GPS & Dispatch */}
+        <div className="rounded-3xl border-2 border-rose-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white">
+              <Navigation className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">
+                Ambulance &amp; Live GPS Dispatch
+              </h2>
+              <p className="text-xs text-slate-600">
+                Lock your exact GPS location and find nearest ambulances on map
+              </p>
+            </div>
+          </div>
+
+          <p className="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-xs sm:text-sm font-medium text-slate-800">
+            {gpsStatus}
+            {gpsCoords && (
+              <span className="block mt-1 font-bold text-teal-800">
+                Lat: {gpsCoords.lat.toFixed(5)}, Lng: {gpsCoords.lng.toFixed(5)}
+              </span>
+            )}
+          </p>
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={handleGetLocation}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-xs sm:text-sm font-bold text-white hover:bg-teal-800"
+            >
+              <MapPin className="h-4 w-4" />
+              <span>Get My Live GPS</span>
+            </button>
+
+            <a
+              href="https://www.google.com/maps/search/ambulance+service+near+me"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-xs sm:text-sm font-bold text-slate-900 hover:border-teal-700"
+            >
+              <span>Nearby Ambulances Map</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="tel:108"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white hover:bg-rose-700"
+            >
+              <PhoneCall className="h-4 w-4" />
+              <span>Call 108 Now</span>
+            </a>
+            {gpsCoords && (
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `EMERGENCY: Please send help/ambulance to my exact location: https://maps.google.com/?q=${gpsCoords.lat},${gpsCoords.lng}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white hover:bg-emerald-800"
+              >
+                <span>Share GPS on WhatsApp</span>
+              </a>
+            )}
           </div>
         </div>
       </div>
