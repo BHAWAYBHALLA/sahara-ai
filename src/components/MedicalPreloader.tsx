@@ -78,8 +78,8 @@ export const MedicalPreloader: React.FC = () => {
             className="pointer-events-auto inline-block ambulance-cruise drop-shadow-[0_10px_14px_rgba(15,23,42,0.28)]"
           >
             <svg
-              viewBox="0 0 180 86"
-              className="h-16 w-36 sm:h-20 sm:w-44 ambulance-drive"
+              viewBox="0 0 215 86"
+              className="h-16 w-40 sm:h-20 sm:w-48 ambulance-drive"
               aria-hidden="true"
             >
               <defs>
@@ -96,20 +96,26 @@ export const MedicalPreloader: React.FC = () => {
                   <stop offset="0%" stopColor="#99f6e4" />
                   <stop offset="100%" stopColor="#0f766e" />
                 </linearGradient>
+                <linearGradient id="headlightBeam" x1="0" y1="0.5" x2="1" y2="0.5">
+                  <stop offset="0%" stopColor="#fef08a" stopOpacity="0.92" />
+                  <stop offset="55%" stopColor="#fde047" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#fde047" stopOpacity="0" />
+                </linearGradient>
               </defs>
 
               {/* Ground 3D Shadow */}
               <ellipse cx="90" cy="80" rx="76" ry="5" fill="rgba(15,23,42,0.22)" />
 
-              {/* Headlight Beam */}
-              <polygon points="166,54 180,48 180,64" fill="rgba(253,224,71,0.45)" />
+              {/* Bright Glowing Front Headlight Beam */}
+              <polygon points="164,50 215,36 215,72 164,57" fill="url(#headlightBeam)" className="animate-pulse" />
 
               {/* 3D Roof Bevel */}
               <path d="M18 16 L28 11 H112 L106 16 Z" fill="url(#vanRoof)" stroke="#94a3b8" strokeWidth="1" />
 
-              {/* Siren Beacon (Red/Blue 3D Lightbar) */}
-              <rect x="82" y="6" width="12" height="6" rx="2.5" fill="#e11d48" className="animate-pulse" />
-              <rect x="94" y="6" width="10" height="6" rx="2.5" fill="#0284c7" className="animate-pulse" />
+              {/* Siren Beacon (Red/Blue 3D Lightbar + Glow) */}
+              <circle cx="88" cy="8" r="8" fill="rgba(225,29,72,0.28)" className="animate-ping" />
+              <rect x="82" y="5" width="12" height="7" rx="2.5" fill="#e11d48" className="animate-pulse" />
+              <rect x="94" y="5" width="10" height="7" rx="2.5" fill="#0284c7" className="animate-pulse" />
 
               {/* Main 3D Van Body */}
               <path
@@ -142,8 +148,10 @@ export const MedicalPreloader: React.FC = () => {
               <path d="M114 19 H129 L144 33 H114 Z" fill="url(#cabGlass)" stroke="#1e293b" strokeWidth="1.8" />
               <rect x="132" y="34" width="5" height="9" rx="1.5" fill="#1e293b" />
 
-              {/* Bumper & Headlight */}
-              <rect x="159" y="48" width="6" height="8" rx="2" fill="#fde047" stroke="#ca8a04" strokeWidth="1" />
+              {/* Glowing Front Headlight & Flashing Blinker */}
+              <rect x="158" y="48" width="8" height="9" rx="2.5" fill="#fef08a" stroke="#eab308" strokeWidth="1.2" />
+              <circle cx="163" cy="43" r="3" fill="#f59e0b" className="animate-ping" />
+              <circle cx="163" cy="43" r="2.2" fill="#fbbf24" />
               <rect x="10" y="62" width="158" height="6" rx="3" fill="#334155" />
 
               {/* Rear 3D Spinning Wheel */}
