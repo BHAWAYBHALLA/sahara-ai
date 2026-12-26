@@ -6,7 +6,7 @@ import {
   ShoppingBag,
   MessageSquareText,
   Cross,
-  PhoneCall,
+  Ambulance,
   ClipboardList,
 } from 'lucide-react';
 import { type AssistiveDevice, type LangCode, UI_COPY } from './data/catalog';
@@ -85,8 +85,9 @@ export function App() {
             <a
               href="tel:108"
               className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition"
+              title="Call 108 Ambulance"
             >
-              <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+              <Ambulance className="h-4 w-4" aria-hidden="true" />
               <span>108</span>
             </a>
 
@@ -135,29 +136,29 @@ export function App() {
             </button>
           </div>
 
-          <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
             <button
               type="button"
               onClick={() => jumpToStep('speak', 'speech')}
-              className={`flex items-center gap-3 rounded-2xl p-4 text-left transition ${
+              className={`flex items-start gap-3.5 rounded-2xl p-4 text-left transition ${
                 activeStep === 'speak'
                   ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
                   : 'border border-slate-200 bg-white text-slate-900 hover:border-teal-600'
               }`}
             >
               <MessageSquareText
-                className={`h-5 w-5 shrink-0 ${
+                className={`h-6 w-6 shrink-0 mt-0.5 ${
                   activeStep === 'speak' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-xs sm:text-sm font-bold">{copy.dept1Title}</div>
+                <div className="text-sm font-extrabold">{copy.dept1Title}</div>
                 <div
-                  className={`text-[11px] ${
+                  className={`text-xs mt-0.5 ${
                     activeStep === 'speak' ? 'text-teal-100' : 'text-slate-500'
                   }`}
                 >
-                  {copy.dept1Sub}
+                  Speak by camera, signs or read captions
                 </div>
               </div>
             </button>
@@ -165,25 +166,25 @@ export function App() {
             <button
               type="button"
               onClick={() => jumpToStep('doctors')}
-              className={`flex items-center gap-3 rounded-2xl p-4 text-left transition ${
+              className={`flex items-start gap-3.5 rounded-2xl p-4 text-left transition ${
                 activeStep === 'doctors'
                   ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
                   : 'border border-slate-200 bg-white text-slate-900 hover:border-teal-600'
               }`}
             >
               <Stethoscope
-                className={`h-5 w-5 shrink-0 ${
+                className={`h-6 w-6 shrink-0 mt-0.5 ${
                   activeStep === 'doctors' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-xs sm:text-sm font-bold">2. Doctors &amp; Labs</div>
+                <div className="text-sm font-extrabold">2. Find Care Now</div>
                 <div
-                  className={`text-[11px] ${
+                  className={`text-xs mt-0.5 ${
                     activeStep === 'doctors' ? 'text-teal-100' : 'text-slate-500'
                   }`}
                 >
-                  Specialists, Dental, X-Ray
+                  Any Doctor, Dental, Lab, X-Ray or Medicine
                 </div>
               </div>
             </button>
@@ -191,25 +192,25 @@ export function App() {
             <button
               type="button"
               onClick={() => jumpToStep('tools')}
-              className={`flex items-center gap-3 rounded-2xl p-4 text-left transition ${
+              className={`flex items-start gap-3.5 rounded-2xl p-4 text-left transition ${
                 activeStep === 'tools'
                   ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
                   : 'border border-slate-200 bg-white text-slate-900 hover:border-teal-600'
               }`}
             >
               <ClipboardList
-                className={`h-5 w-5 shrink-0 ${
+                className={`h-6 w-6 shrink-0 mt-0.5 ${
                   activeStep === 'tools' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-xs sm:text-sm font-bold">3. Reminder &amp; GPS</div>
+                <div className="text-sm font-extrabold">3. My Health Tools</div>
                 <div
-                  className={`text-[11px] ${
+                  className={`text-xs mt-0.5 ${
                     activeStep === 'tools' ? 'text-teal-100' : 'text-slate-500'
                   }`}
                 >
-                  Meds, Rx &amp; Ambulance
+                  Medicine Reminder, Rx Upload &amp; 108 GPS
                 </div>
               </div>
             </button>
@@ -217,25 +218,25 @@ export function App() {
             <button
               type="button"
               onClick={() => jumpToStep('store')}
-              className={`flex items-center gap-3 rounded-2xl p-4 text-left transition ${
+              className={`flex items-start gap-3.5 rounded-2xl p-4 text-left transition ${
                 activeStep === 'store'
                   ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
                   : 'border border-slate-200 bg-white text-slate-900 hover:border-teal-600'
               }`}
             >
               <ShoppingBag
-                className={`h-5 w-5 shrink-0 ${
+                className={`h-6 w-6 shrink-0 mt-0.5 ${
                   activeStep === 'store' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-xs sm:text-sm font-bold">{copy.dept4Title}</div>
+                <div className="text-sm font-extrabold">{copy.dept4Title}</div>
                 <div
-                  className={`text-[11px] ${
+                  className={`text-xs mt-0.5 ${
                     activeStep === 'store' ? 'text-teal-100' : 'text-slate-500'
                   }`}
                 >
-                  {copy.dept4Sub}
+                  BP/Sugar machines, Wheelchairs &amp; Aids
                 </div>
               </div>
             </button>

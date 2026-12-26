@@ -439,8 +439,8 @@ export const MedicalCareHub: React.FC<{ mode?: 'all' | 'doctors' | 'tools' }> = 
           </div>
         </div>
 
-        {/* Dedicated Care Categories: Senior Citizens, Specially-Abled & Medical Machines E-Commerce */}
-        <div className="grid gap-4 md:grid-cols-3 pt-1">
+        {/* Simple 3-Card Quick Access: Senior Care, Specially-Abled & Medical Machines */}
+        <div className="grid gap-4 md:grid-cols-3">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
             <h3 className="text-sm font-extrabold text-slate-900">
               Senior Citizens Care
