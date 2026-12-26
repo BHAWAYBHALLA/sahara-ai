@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Cross, Stethoscope, PhoneCall, AlertTriangle, X, MapPin } from 'lucide-react';
+import { PhoneCall, AlertTriangle, X, MapPin } from 'lucide-react';
 
 export const MedicalPreloader: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [sosOpen, setSosOpen] = useState(false);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setLoading(false), 900);
+    const t = window.setTimeout(() => setLoading(false), 1450);
     return () => window.clearTimeout(t);
   }, []);
 
@@ -40,14 +40,31 @@ export const MedicalPreloader: React.FC = () => {
           aria-label="Loading Sahara AI Medical Portal"
           className="fixed inset-0 z-[100] pointer-events-none flex items-center justify-center bg-transparent"
         >
-          <div className="relative flex flex-col items-center justify-center">
-            <div className="relative flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-teal-700 to-cyan-700 text-white shadow-2xl shadow-teal-900/30 ring-4 ring-white/80 animate-pulse">
-              <Cross className="h-12 w-12" aria-hidden="true" />
-              <div className="absolute -bottom-2 -right-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-teal-700 shadow-lg ring-2 ring-teal-100">
-                <Stethoscope className="h-5 w-5" aria-hidden="true" />
-              </div>
-            </div>
-          </div>
+          <svg
+            viewBox="0 0 160 160"
+            fill="none"
+            aria-hidden="true"
+            className="h-44 w-44 sm:h-52 sm:w-52 drop-shadow-[0_10px_24px_rgba(15,118,110,0.28)]"
+          >
+            {/* Outer Medical Cross Outline (gradually draws itself, zero background) */}
+            <path
+              d="M62 20 H98 V62 H140 V98 H98 V140 H62 V98 H20 V62 H62 Z"
+              stroke="#0f766e"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="sahara-draw-path"
+            />
+            {/* Inner Doctor Pulse / Stethoscope Line */}
+            <path
+              d="M34 80 H58 L69 56 L81 104 L92 70 L101 80 H126"
+              stroke="#0d9488"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="sahara-draw-path-delayed"
+            />
+          </svg>
         </div>
       )}
 

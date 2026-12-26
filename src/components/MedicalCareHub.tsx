@@ -420,6 +420,82 @@ export const MedicalCareHub: React.FC = () => {
             ))}
           </div>
         </div>
+
+        {/* Dedicated Care Categories: Senior Citizens, Specially-Abled & Medical Machines E-Commerce */}
+        <div className="grid gap-4 md:grid-cols-3 pt-1">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+            <h3 className="text-sm font-extrabold text-slate-900">
+              Senior Citizens Care
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Elder Line (14567), home nursing, BP/Sugar monitors, walkers &amp; daily medicine reminders.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <a
+                href="tel:14567"
+                className="rounded-lg bg-teal-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-teal-800"
+              >
+                Call Elder Line 14567
+              </a>
+              <a
+                href="#devices"
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-teal-700"
+              >
+                Senior Devices
+              </a>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+            <h3 className="text-sm font-extrabold text-slate-900">
+              Specially-Abled &amp; Speech/Mobility
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Non-verbal AI speech, wheelchairs, hearing aids, Braille &amp; UDID / Niramaya insurance support.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <a
+                href="#ai-tools"
+                className="rounded-lg bg-teal-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-teal-800"
+              >
+                Open Speak AI
+              </a>
+              <a
+                href="#devices"
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-teal-700"
+              >
+                Assistive Gear
+              </a>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+            <h3 className="text-sm font-extrabold text-slate-900">
+              Medical Machines &amp; Medicines Store
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              BP monitor, Glucometer, Oximeter, Nebulizer, Oxygen Concentrator &amp; online medicines.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <a
+                href="https://www.1mg.com/categories/medical-devices-16"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg bg-teal-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-teal-800"
+              >
+                Machines (1mg)
+              </a>
+              <a
+                href="https://www.apollopharmacy.in/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-teal-700"
+              >
+                Apollo Pharmacy
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Prescription / Report Reader & Ambulance GPS Dispatch */}

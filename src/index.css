@@ -51,3 +51,26 @@
   animation-duration: 0.001ms !important;
   transition-duration: 0.001ms !important;
 }
+
+@keyframes sahara-draw {
+  0% {
+    stroke-dashoffset: 360;
+    opacity: 0.2;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.sahara-draw-path {
+  stroke-dasharray: 360;
+  stroke-dashoffset: 360;
+  animation: sahara-draw 1.15s ease-out forwards;
+}
+
+.sahara-draw-path-delayed {
+  stroke-dasharray: 360;
+  stroke-dashoffset: 360;
+  animation: sahara-draw 1.15s ease-out 0.22s forwards;
+}
