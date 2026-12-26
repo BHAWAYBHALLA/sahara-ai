@@ -2,11 +2,9 @@ import { useState } from 'react';
 import {
   Volume2,
   Stethoscope,
-  AlertTriangle,
   ShoppingBag,
   MessageSquareText,
   Cross,
-  Ambulance,
   ClipboardList,
   Search,
   X,
@@ -66,6 +64,7 @@ export function App() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpInput, setHelpInput] = useState('');
+  const [helpTyping, setHelpTyping] = useState(false);
   const [helpMsgs, setHelpMsgs] = useState<
     { sender: 'user' | 'ai'; text: string; actionLabel?: string; step?: 'speak' | 'doctors' | 'tools' | 'store'; url?: string }[]
   >([
@@ -78,12 +77,12 @@ export function App() {
   const handleHelpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const q = helpInput.trim();
-    if (!q) return;
+    if (!q || helpTyping) return;
     const lower = q.toLowerCase();
     let reply = {
       sender: 'ai' as const,
-      text: 'Here is the easiest place to find what you need — tap the button below:',
-      actionLabel: 'Find Doctors, Labs & Medicines',
+      text: 'Here is the easiest place to find any doctor, lab, or medicine — tap below:',
+      actionLabel: 'Open Doctors, Labs & Medicines',
       step: 'doctors' as 'speak' | 'doctors' | 'tools' | 'store',
       url: undefined as string | undefined,
     };
@@ -104,6 +103,22 @@ export function App() {
         step: 'tools',
         url: 'tel:108',
       };
+    } else if (lower.includes('dental') || lower.includes('tooth') || lower.includes('implant') || lower.includes('दांत')) {
+      reply = {
+        sender: 'ai',
+        text: 'For Dental care, Tooth Implant, Bridging, or Root Canal near you, tap below:',
+        actionLabel: 'Find Dental & Implant Clinics',
+        step: 'doctors',
+        url: 'https://www.google.com/maps/search/dental+implant+bridging+dentist+clinic+near+me',
+      };
+    } else if (lower.includes('medicine') || lower.includes('chemist') || lower.includes('dawai') || lower.includes('दवा')) {
+      reply = {
+        sender: 'ai',
+        text: 'Order medicines online on 1mg or find 24/7 chemist shops near you:',
+        actionLabel: 'Open 1mg Medicines',
+        step: 'doctors',
+        url: 'https://www.1mg.com/',
+      };
     } else if (lower.includes('reminder') || lower.includes('dose') || lower.includes('prescription') || lower.includes('rx') || lower.includes('gps') || lower.includes('पर्ची')) {
       reply = {
         sender: 'ai',
@@ -122,8 +137,13 @@ export function App() {
       };
     }
 
-    setHelpMsgs((prev) => [...prev, { sender: 'user', text: q }, reply]);
+    setHelpMsgs((prev) => [...prev, { sender: 'user', text: q }]);
     setHelpInput('');
+    setHelpTyping(true);
+    window.setTimeout(() => {
+      setHelpMsgs((prev) => [...prev, reply]);
+      setHelpTyping(false);
+    }, 550);
   };
 
   const searchResults = searchQuery.trim()
@@ -163,7 +183,7 @@ export function App() {
         highContrast ? 'high-contrast-mode' : ''
       } ${reduceMotion ? 'reduce-motion' : ''}`}
     >
-      {!reduceMotion && <MedicalPreloader />}
+      {!reduceMotion && <MedicalPreloader onOpenTools={() => jumpToStep('tools')} />}
 
       <a
         href="#main-content"
@@ -189,23 +209,96 @@ export function App() {
             </div>
           </a>
 
-          <div className="flex items-center gap-2">
-            <a
-              href="tel:108"
-              className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition"
-              title="Call 108 Ambulance"
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-teal-800 transition"
             >
-              <Ambulance className="h-4 w-4" aria-hidden="true" />
-              <span>108</span>
-            </a>
+              <MessageCircleHeart className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">May I Help You?</span>
+            </button>
 
-            <a
-              href="tel:112"
-              className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700 transition"
-            >
-              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>SOS</span>
-            </a>
+            <div className="relative">
+              {!searchFocused ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchFocused(true)}
+                  aria-label="Open live search"
+                  title="Search anything on Sahara AI"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-teal-700 shadow-xs hover:border-teal-700 transition"
+                >
+                  <Search className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <div className="relative">
+                  <div className="flex w-52 sm:w-72 items-center gap-2 rounded-full border-2 border-teal-700 bg-white px-3 py-1.5 shadow-lg">
+                    <Search className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
+                    <input
+                      type="search"
+                      autoFocus
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search anything..."
+                      aria-label="Live search across Sahara AI"
+                      className="w-full bg-transparent text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setSearchFocused(false);
+                      }}
+                      aria-label="Close search"
+                      className="rounded-full p-0.5 text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  {searchResults.length > 0 && (
+                    <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl space-y-1 z-50">
+                      {searchResults.map((item) =>
+                        item.url ? (
+                          <a
+                            key={item.title}
+                            href={item.url}
+                            target={item.url.startsWith('http') ? '_blank' : undefined}
+                            rel={item.url.startsWith('http') ? 'noopener noreferrer' : undefined}
+                            onClick={() => {
+                              setSearchQuery('');
+                              setSearchFocused(false);
+                            }}
+                            className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-teal-900"
+                          >
+                            <span className="truncate">{item.title}</span>
+                            <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
+                              {item.tag}
+                            </span>
+                          </a>
+                        ) : (
+                          <button
+                            key={item.title}
+                            type="button"
+                            onClick={() => {
+                              if (item.step) jumpToStep(item.step, item.toolTab);
+                              setSearchQuery('');
+                              setSearchFocused(false);
+                            }}
+                            className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-teal-900"
+                          >
+                            <span className="truncate">{item.title}</span>
+                            <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
+                              {item.tag}
+                            </span>
+                          </button>
+                        )
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             <AccessibilityBar
               lang={lang}
@@ -407,97 +500,6 @@ export function App() {
         </div>
       </footer>
 
-      {/* Right-Center: "May I Help You?" AI Button + Live Search Icon */}
-      <div className="fixed right-4 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end gap-3">
-        <button
-          type="button"
-          onClick={() => setHelpOpen(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-4 py-2.5 text-xs font-extrabold text-white shadow-xl hover:bg-teal-800 active:scale-95 transition"
-        >
-          <MessageCircleHeart className="h-4 w-4" aria-hidden="true" />
-          <span>May I Help You?</span>
-        </button>
-
-        {!searchFocused ? (
-          <button
-            type="button"
-            onClick={() => setSearchFocused(true)}
-            aria-label="Open search"
-            title="Search anything on Sahara AI"
-            className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-teal-700 bg-white text-teal-700 shadow-xl hover:bg-teal-700 hover:text-white active:scale-95 transition"
-          >
-            <Search className="h-5 w-5" aria-hidden="true" />
-          </button>
-        ) : (
-          <div className="flex flex-col items-end">
-            <div className="flex w-72 sm:w-80 items-center gap-2 rounded-full border-2 border-teal-700 bg-white px-4 py-2.5 shadow-2xl">
-              <Search className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
-              <input
-                type="search"
-                autoFocus
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search anything..."
-                aria-label="Live search across Sahara AI"
-                className="w-full bg-transparent text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSearchFocused(false);
-                }}
-                aria-label="Close search"
-                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {searchResults.length > 0 && (
-              <div className="mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl space-y-1">
-                {searchResults.map((item) =>
-                  item.url ? (
-                    <a
-                      key={item.title}
-                      href={item.url}
-                      target={item.url.startsWith('http') ? '_blank' : undefined}
-                      rel={item.url.startsWith('http') ? 'noopener noreferrer' : undefined}
-                      onClick={() => {
-                        setSearchQuery('');
-                        setSearchFocused(false);
-                      }}
-                      className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-teal-900"
-                    >
-                      <span className="truncate">{item.title}</span>
-                      <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
-                        {item.tag}
-                      </span>
-                    </a>
-                  ) : (
-                    <button
-                      key={item.title}
-                      type="button"
-                      onClick={() => {
-                        if (item.step) jumpToStep(item.step, item.toolTab);
-                        setSearchQuery('');
-                        setSearchFocused(false);
-                      }}
-                      className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-teal-900"
-                    >
-                      <span className="truncate">{item.title}</span>
-                      <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
-                        {item.tag}
-                      </span>
-                    </button>
-                  )
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
       {/* "May I Help You?" Smart Assistant Modal */}
       {helpOpen && (
         <div
@@ -536,6 +538,8 @@ export function App() {
                     m.url ? (
                       <a
                         href={m.url}
+                        target={m.url.startsWith('http') ? '_blank' : undefined}
+                        rel={m.url.startsWith('http') ? 'noopener noreferrer' : undefined}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
                       >
                         {m.actionLabel}
@@ -555,6 +559,13 @@ export function App() {
                   )}
                 </div>
               ))}
+              {helpTyping && (
+                <div className="mr-4 inline-flex items-center gap-1.5 rounded-2xl bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-500">
+                  <span className="h-2 w-2 rounded-full bg-teal-600 animate-bounce" />
+                  <span className="h-2 w-2 rounded-full bg-teal-600 animate-bounce [animation-delay:120ms]" />
+                  <span className="h-2 w-2 rounded-full bg-teal-600 animate-bounce [animation-delay:240ms]" />
+                </div>
+              )}
             </div>
 
             <form onSubmit={handleHelpSubmit} className="flex gap-2 pt-1">

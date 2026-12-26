@@ -1,35 +1,59 @@
-import React, { useEffect, useState } from 'react';
-import { PhoneCall, AlertTriangle, X, MapPin } from 'lucide-react';
+import React, { useEffect, useState, useRef } from 'react';
+import { PhoneCall, AlertTriangle, X, MapPin, Volume2, VolumeX } from 'lucide-react';
 
-export const MedicalPreloader: React.FC = () => {
+export const MedicalPreloader: React.FC<{ onOpenTools?: () => void }> = ({ onOpenTools }) => {
   const [loading, setLoading] = useState(true);
   const [sosOpen, setSosOpen] = useState(false);
+  const [sirenOn, setSirenOn] = useState(false);
+  const sirenIntervalRef = useRef<number | null>(null);
 
   useEffect(() => {
     const t = window.setTimeout(() => setLoading(false), 1450);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      if (sirenIntervalRef.current) window.clearInterval(sirenIntervalRef.current);
+    };
   }, []);
 
-  const triggerSosBeep = () => {
-    setSosOpen((prev) => !prev);
+  const playBeep = () => {
     try {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
         const ctx = new AudioCtx();
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        gain.gain.setValueAtTime(0.25, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, ctx.currentTime);
+        osc.frequency.setValueAtTime(680, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.32, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
-        osc.stop(ctx.currentTime + 0.35);
+        osc.stop(ctx.currentTime + 0.4);
       }
     } catch {
       // Ignore audio errors if blocked
     }
+  };
+
+  const toggleSiren = () => {
+    if (sirenOn) {
+      if (sirenIntervalRef.current) {
+        window.clearInterval(sirenIntervalRef.current);
+        sirenIntervalRef.current = null;
+      }
+      setSirenOn(false);
+    } else {
+      playBeep();
+      sirenIntervalRef.current = window.setInterval(playBeep, 550);
+      setSirenOn(true);
+    }
+  };
+
+  const triggerSosBeep = () => {
+    setSosOpen((prev) => !prev);
+    playBeep();
   };
 
   return (
@@ -176,7 +200,7 @@ export const MedicalPreloader: React.FC = () => {
 
       {/* 2. Floating Red SOS Button (bottom-right corner) */}
       {!loading && (
-        <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2.5">
+        <div className="fixed bottom-5 right-5 z-[60] flex flex-col items-end gap-2.5 pointer-events-auto">
           {sosOpen && (
             <div
               role="dialog"
@@ -196,9 +220,21 @@ export const MedicalPreloader: React.FC = () => {
                   <X className="h-4 w-4" />
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={toggleSiren}
+                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-extrabold transition ${
+                  sirenOn
+                    ? 'bg-amber-500 text-white animate-pulse'
+                    : 'bg-rose-600 text-white hover:bg-rose-700'
+                }`}
+              >
+                <span>{sirenOn ? 'Stop SOS Siren Sound' : 'Play Loud SOS Siren'}</span>
+                {sirenOn ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              </button>
               <a
                 href="tel:112"
-                className="flex w-full items-center justify-between rounded-xl bg-rose-600 px-3.5 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700"
+                className="flex w-full items-center justify-between rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-extrabold text-rose-800 hover:bg-rose-100"
               >
                 <span>Call 112 (Emergency)</span>
                 <PhoneCall className="h-4 w-4" />
@@ -210,14 +246,17 @@ export const MedicalPreloader: React.FC = () => {
                 <span>Call 108 (Ambulance)</span>
                 <PhoneCall className="h-4 w-4" />
               </a>
-              <a
-                href="#workspace-area"
-                onClick={() => setSosOpen(false)}
+              <button
+                type="button"
+                onClick={() => {
+                  setSosOpen(false);
+                  onOpenTools?.();
+                }}
                 className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 hover:border-teal-700"
               >
-                <span>Open Portal Tools</span>
+                <span>Open GPS &amp; Health Tools</span>
                 <MapPin className="h-4 w-4 text-teal-700" />
-              </a>
+              </button>
             </div>
           )}
 
