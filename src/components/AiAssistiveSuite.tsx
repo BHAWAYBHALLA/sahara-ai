@@ -46,7 +46,8 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const [camPaused, setCamPaused] = useState(false);
   const [camError, setCamError] = useState<string | null>(null);
   const [voiceInputActive, setVoiceInputActive] = useState(false);
-  const [autoSpeakSpoken, setAutoSpeakSpoken] = useState(true);
+  const [voiceMode, setVoiceMode] = useState<'write' | 'speak' | 'both'>('both');
+  const voiceModeRef = useRef<'write' | 'speak' | 'both'>('both');
   const [detectedZone, setDetectedZone] = useState<string>('Camera ready');
   const [lipMotionLevel, setLipMotionLevel] = useState<number>(0);
 
@@ -213,7 +214,18 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     animRef.current = requestAnimationFrame(loop);
   };
 
-  // Listen to what the user actually speaks, write it into the box, and speak it clearly once
+  // Smart cleanup for fragmented/repeated speech without altering user intent
+  const smartCleanupPhrase = (raw: string): string => {
+    const cleaned = raw
+      .replace(/\b(um+|uh+|er+|ah+)\b/gi, '')
+      .replace(/\b(\w+)(\s+\1)+\b/gi, '$1')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned) return '';
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  };
+
+  // Listen to what the user actually speaks, and run Write Only / Speak Only / Both
   const toggleVoiceToText = () => {
     if (voiceInputActive) {
       try {
@@ -241,23 +253,29 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       let fullText = '';
       let isFinalNow = false;
       for (let i = 0; i < event.results.length; i++) {
-        fullText += event.results[i][0].transcript;
+        fullText += event.results[i][0].transcript + ' ';
         if (i === event.results.length - 1 && event.results[i].isFinal) {
           isFinalNow = true;
         }
       }
-      const cleaned = fullText.trim();
-      if (cleaned) {
-        setMessage(cleaned);
-        if (isFinalNow && autoSpeakSpoken) {
-          const latestChunk = event.results[event.results.length - 1][0].transcript.trim();
+      const formatted = smartCleanupPhrase(fullText);
+      const mode = voiceModeRef.current;
+
+      if (formatted) {
+        if (mode === 'write' || mode === 'both') {
+          setMessage(formatted);
+        }
+        if (isFinalNow && (mode === 'speak' || mode === 'both')) {
+          const latestChunk = smartCleanupPhrase(
+            event.results[event.results.length - 1][0].transcript
+          );
           if (latestChunk) speakText(latestChunk);
         }
       }
     };
 
     rec.onerror = () => {
-      setCamError('Please allow microphone access so Sahara AI can hear and write what you say.');
+      setCamError('Please allow microphone access so Sahara AI can hear what you say.');
       setVoiceInputActive(false);
     };
     rec.onend = () => setVoiceInputActive(false);
@@ -586,24 +604,44 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
           {/* Voice-to-Text + Camera Lip Mirror Box */}
           <div className="lg:col-span-2 rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 flex flex-col justify-between gap-3">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-800">
-                  <Hand className="h-4 w-4" aria-hidden="true" />
-                  Speak &amp; Write Automatically
-                </span>
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={autoSpeakSpoken}
-                    onChange={() => setAutoSpeakSpoken((v) => !v)}
-                    className="h-4 w-4 accent-teal-700"
-                  />
-                  Auto-Speak
-                </label>
+            <div className="space-y-2.5">
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-800">
+                <Hand className="h-4 w-4" aria-hidden="true" />
+                Choose Mode: Write, Speak, or Both
+              </span>
+
+              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Voice Output Mode">
+                {[
+                  { id: 'write', label: 'Write Only' },
+                  { id: 'speak', label: 'Speak Only' },
+                  { id: 'both', label: 'Write + Speak' },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      const next = m.id as 'write' | 'speak' | 'both';
+                      setVoiceMode(next);
+                      voiceModeRef.current = next;
+                    }}
+                    aria-pressed={voiceMode === m.id}
+                    className={`rounded-xl px-2 py-2 text-xs font-bold transition border ${
+                      voiceMode === m.id
+                        ? 'border-teal-700 bg-teal-700 text-white'
+                        : 'border-slate-300 bg-white text-slate-800 hover:border-teal-600'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
               </div>
-              <p className="mt-1 text-xs text-slate-600">
-                Tap <strong>Listen to Me</strong> below: whatever you say will be written in the box and spoken clearly.
+
+              <p className="text-xs text-slate-600">
+                {voiceMode === 'write'
+                  ? 'Writes what you say into the box silently.'
+                  : voiceMode === 'speak'
+                  ? 'Speaks what you say aloud in a clear voice.'
+                  : 'Cleans up what you say, writes it, and speaks it clearly.'}
               </p>
             </div>
 
@@ -617,7 +655,15 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               }`}
             >
               {voiceInputActive ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              <span>{voiceInputActive ? 'Stop Listening to Me' : 'Listen to Me & Write'}</span>
+              <span>
+                {voiceInputActive
+                  ? 'Stop Listening'
+                  : voiceMode === 'write'
+                  ? 'Listen & Write Now'
+                  : voiceMode === 'speak'
+                  ? 'Listen & Speak Now'
+                  : 'Listen, Write & Speak'}
+              </span>
             </button>
 
             <div className="relative aspect-video overflow-hidden rounded-xl border border-slate-300 bg-slate-900 flex items-center justify-center">
