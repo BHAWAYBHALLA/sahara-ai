@@ -1006,7 +1006,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 <p className="text-[11px] text-slate-600 leading-snug pt-0.5">
                   {signMode === 'spell' ? (
                     <>
-                      <strong>A–Z Sign Spelling (Hold 1s):</strong> Recognizes A, B, C, D, F, I, L, O, S, U, V, W, Y handshapes and builds your custom word letter-by-letter.
+                      <strong>A–Z Sign Spelling (Hold 1s):</strong> All 26 A–Z handshapes supported — builds your custom word letter-by-letter.
                     </>
                   ) : (
                     <>
