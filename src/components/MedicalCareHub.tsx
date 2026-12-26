@@ -14,11 +14,32 @@ import {
   Upload,
   Navigation,
   FileText,
+  Clock,
+  CheckCircle2,
+  FolderHeart,
+  Droplets,
+  BedDouble,
+  Trash2,
+  Plus,
 } from 'lucide-react';
 
 interface ChatMsg {
   sender: 'user' | 'care';
   text: string;
+}
+
+interface MedItem {
+  id: string;
+  name: string;
+  slot: 'Morning' | 'Afternoon' | 'Night';
+  taken: boolean;
+}
+
+interface HealthRecord {
+  id: string;
+  title: string;
+  category: 'X-Ray / MRI' | 'Blood Test' | 'Prescription' | 'Discharge';
+  date: string;
 }
 
 const HELPLINES = [
@@ -82,6 +103,101 @@ export const MedicalCareHub: React.FC = () => {
   const [rxFileName, setRxFileName] = useState<string | null>(null);
   const [rxPreviewUrl, setRxPreviewUrl] = useState<string | null>(null);
   const [rxNotes, setRxNotes] = useState<string>('');
+
+  // Medication & Dose Adherence Reminder (localStorage)
+  const [meds, setMeds] = useState<MedItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('sahara_meds_v1');
+      if (saved) return JSON.parse(saved) as MedItem[];
+    } catch {
+      // Ignore storage errors
+    }
+    return [
+      { id: 'm1', name: 'Blood Pressure / Morning Tablet', slot: 'Morning', taken: false },
+      { id: 'm2', name: 'Diabetes / After Lunch Dose', slot: 'Afternoon', taken: false },
+      { id: 'm3', name: 'Night Recovery / Vitamin', slot: 'Night', taken: false },
+    ];
+  });
+  const [newMedName, setNewMedName] = useState('');
+  const [newMedSlot, setNewMedSlot] = useState<MedItem['slot']>('Morning');
+
+  // Personal Health Record Vault (localStorage metadata only)
+  const [records, setRecords] = useState<HealthRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('sahara_records_v1');
+      if (saved) return JSON.parse(saved) as HealthRecord[];
+    } catch {
+      // Ignore storage errors
+    }
+    return [
+      { id: 'r1', title: 'Chest X-Ray & ENT Checkup', category: 'X-Ray / MRI', date: 'Recent' },
+      { id: 'r2', title: 'Complete Blood Count (CBC)', category: 'Blood Test', date: 'Recent' },
+    ];
+  });
+  const [newRecordTitle, setNewRecordTitle] = useState('');
+  const [newRecordCat, setNewRecordCat] = useState<HealthRecord['category']>('X-Ray / MRI');
+
+  const saveMeds = (next: MedItem[]) => {
+    setMeds(next);
+    try {
+      localStorage.setItem('sahara_meds_v1', JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const toggleMed = (id: string) => {
+    saveMeds(meds.map((m) => (m.id === id ? { ...m, taken: !m.taken } : m)));
+  };
+
+  const addMed = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newMedName.trim();
+    if (!name) return;
+    saveMeds([...meds, { id: `m_${Date.now()}`, name, slot: newMedSlot, taken: false }]);
+    setNewMedName('');
+  };
+
+  const removeMed = (id: string) => {
+    saveMeds(meds.filter((m) => m.id !== id));
+  };
+
+  const speakMedSchedule = () => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const pending = meds.filter((m) => !m.taken);
+    const text =
+      pending.length === 0
+        ? 'Great job! All your medicines for today are marked taken.'
+        : `You have ${pending.length} medicines pending today: ${pending
+            .map((m) => `${m.name} in the ${m.slot}`)
+            .join('. ')}.`;
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.92;
+    window.speechSynthesis.speak(u);
+  };
+
+  const saveRecords = (next: HealthRecord[]) => {
+    setRecords(next);
+    try {
+      localStorage.setItem('sahara_records_v1', JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const addRecord = (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = newRecordTitle.trim();
+    if (!title) return;
+    const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    saveRecords([{ id: `r_${Date.now()}`, title, category: newRecordCat, date: today }, ...records]);
+    setNewRecordTitle('');
+  };
+
+  const removeRecord = (id: string) => {
+    saveRecords(records.filter((r) => r.id !== id));
+  };
 
   const handleGetLocation = () => {
     if (!('geolocation' in navigator)) {
@@ -394,6 +510,214 @@ export const MedicalCareHub: React.FC = () => {
                 <span>Share GPS on WhatsApp</span>
               </a>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Medication Dose Reminder & Health Record Vault + Blood Bank / ICU */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Medication & Dose Adherence Reminder */}
+        <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white">
+                <Clock className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  Medicine &amp; Dose Reminder
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Track Morning, Afternoon &amp; Night doses (saved in browser)
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={speakMedSchedule}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100"
+            >
+              <Volume2 className="h-4 w-4" />
+              <span>Speak Aloud</span>
+            </button>
+          </div>
+
+          <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+            {meds.map((m) => (
+              <div
+                key={m.id}
+                className={`flex items-center justify-between gap-2 rounded-xl border p-3 transition ${
+                  m.taken ? 'border-emerald-200 bg-emerald-50/70' : 'border-slate-200 bg-slate-50'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleMed(m.id)}
+                  className="flex flex-1 items-center gap-2.5 text-left"
+                >
+                  <CheckCircle2
+                    className={`h-5 w-5 shrink-0 ${
+                      m.taken ? 'text-emerald-600' : 'text-slate-300'
+                    }`}
+                  />
+                  <div>
+                    <span
+                      className={`block text-xs sm:text-sm font-bold ${
+                        m.taken ? 'line-through text-slate-500' : 'text-slate-900'
+                      }`}
+                    >
+                      {m.name}
+                    </span>
+                    <span className="text-[11px] font-semibold text-teal-700">{m.slot}</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeMed(m.id)}
+                  aria-label={`Remove ${m.name}`}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={addMed} className="flex flex-wrap gap-2 pt-1">
+            <input
+              type="text"
+              value={newMedName}
+              onChange={(e) => setNewMedName(e.target.value)}
+              placeholder="Add medicine name..."
+              className="flex-1 min-w-[150px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-teal-700 focus:outline-none"
+            />
+            <select
+              value={newMedSlot}
+              onChange={(e) => setNewMedSlot(e.target.value as MedItem['slot'])}
+              aria-label="Medicine timing"
+              className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800"
+            >
+              <option value="Morning">Morning</option>
+              <option value="Afternoon">Afternoon</option>
+              <option value="Night">Night</option>
+            </select>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add</span>
+            </button>
+          </form>
+        </div>
+
+        {/* Personal Health Record Vault + Blood Bank / ICU / Home Nursing */}
+        <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white">
+                <FolderHeart className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  Health Vault, Blood Bank &amp; ICU
+                </h2>
+                <p className="text-xs text-slate-600">
+                  X-Ray / Lab record notes (local) + ABHA, e-RaktKosh &amp; Hospital Beds
+                </p>
+              </div>
+            </div>
+            <a
+              href="https://abha.abdm.gov.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100"
+            >
+              <span>ABHA ID</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <div className="space-y-2 max-h-36 overflow-y-auto pr-1">
+            {records.map((r) => (
+              <div
+                key={r.id}
+                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"
+              >
+                <div>
+                  <span className="block text-xs font-bold text-slate-900">{r.title}</span>
+                  <span className="text-[11px] font-semibold text-teal-700">
+                    {r.category} • {r.date}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeRecord(r.id)}
+                  aria-label={`Delete ${r.title}`}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={addRecord} className="flex flex-wrap gap-2">
+            <input
+              type="text"
+              value={newRecordTitle}
+              onChange={(e) => setNewRecordTitle(e.target.value)}
+              placeholder="Save report note (e.g. Blood Sugar)..."
+              className="flex-1 min-w-[150px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-teal-700 focus:outline-none"
+            />
+            <select
+              value={newRecordCat}
+              onChange={(e) => setNewRecordCat(e.target.value as HealthRecord['category'])}
+              aria-label="Report category"
+              className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800"
+            >
+              <option value="X-Ray / MRI">X-Ray / MRI</option>
+              <option value="Blood Test">Blood Test</option>
+              <option value="Prescription">Prescription</option>
+              <option value="Discharge">Discharge</option>
+            </select>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Save</span>
+            </button>
+          </form>
+
+          <div className="grid gap-2 sm:grid-cols-3 pt-1">
+            <a
+              href="https://eraktkosh.mohfw.gov.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2.5 text-xs font-bold text-rose-800 hover:bg-rose-100"
+            >
+              <Droplets className="h-4 w-4" />
+              <span>Blood Bank</span>
+            </a>
+            <a
+              href="https://www.google.com/maps/search/hospital+emergency+ICU+near+me"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 hover:border-teal-700"
+            >
+              <BedDouble className="h-4 w-4 text-teal-700" />
+              <span>ICU &amp; Beds Map</span>
+            </a>
+            <a
+              href="https://www.google.com/maps/search/home+nursing+and+wheelchair+ambulance+near+me"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 hover:border-teal-700"
+            >
+              <MapPin className="h-4 w-4 text-teal-700" />
+              <span>Home Nursing</span>
+            </a>
           </div>
         </div>
       </div>
