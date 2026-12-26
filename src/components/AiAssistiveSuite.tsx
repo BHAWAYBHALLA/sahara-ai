@@ -74,6 +74,8 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const recognizerRef = useRef<GestureRecognizer | null>(null);
   const faceLandmarkerRef = useRef<FaceLandmarker | null>(null);
   const camPausedRef = useRef<boolean>(false);
+  const isSpeakingRef = useRef<boolean>(false);
+  const lastFinalIdxRef = useRef<number>(-1);
   const voiceRecRef = useRef<any>(null);
   const heldGestureRef = useRef<{ name: string; since: number; fired: boolean }>({
     name: '',
@@ -152,14 +154,19 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     if (match) utter.voice = match;
     utter.rate = speechRate;
     utter.onstart = () => {
+      isSpeakingRef.current = true;
       setIsSpeaking(true);
       setIsPaused(false);
     };
     utter.onend = () => {
+      setTimeout(() => {
+        isSpeakingRef.current = false;
+      }, 350);
       setIsSpeaking(false);
       setIsPaused(false);
     };
     utter.onerror = () => {
+      isSpeakingRef.current = false;
       setIsSpeaking(false);
       setIsPaused(false);
     };
@@ -395,13 +402,17 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     } catch {
       // ignore
     }
+    lastFinalIdxRef.current = -1;
     const rec = new SpeechRec();
     rec.lang = voiceLangRef.current;
     rec.continuous = true;
     rec.interimResults = true;
     rec.onresult = (event: any) => {
-      if (camPausedRef.current) return;
-      const lastRes = event.results[event.results.length - 1];
+      // Ignore while paused or while Sahara AI itself is speaking aloud (prevents echo loop)
+      if (camPausedRef.current || isSpeakingRef.current) return;
+
+      const idx = event.results.length - 1;
+      const lastRes = event.results[idx];
       const spoken = (lastRes?.[0]?.transcript || '').trim();
       if (!spoken) return;
       const formatted = spoken.charAt(0).toUpperCase() + spoken.slice(1);
@@ -411,6 +422,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
         setDetectedZone(`Listening: "${formatted}..."`);
         return;
       }
+
+      if (idx <= lastFinalIdxRef.current) return;
+      lastFinalIdxRef.current = idx;
 
       setSpeechProcessing(false);
       setDetectedZone(`Understood: "${formatted}"`);
@@ -427,6 +441,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     };
     rec.onend = () => {
       setSpeechProcessing(false);
+      lastFinalIdxRef.current = -1;
       if (streamRef.current && !camPausedRef.current) {
         try {
           rec.start();
@@ -512,8 +527,17 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   };
 
   const stopCamera = () => {
+    camPausedRef.current = true;
+    isSpeakingRef.current = false;
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+    setIsPaused(false);
+    setSpeechProcessing(false);
     try {
-      voiceRecRef.current?.stop();
+      voiceRecRef.current?.abort?.();
+      voiceRecRef.current?.stop?.();
     } catch {
       // ignore
     }
@@ -528,6 +552,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     }
     heldGestureRef.current = { name: '', since: 0, fired: false };
     setCamActive(false);
+    setCamPaused(false);
     setHoldProgress(0);
     setDetectedZone('Tap Write, Speak, or Both to open camera');
   };
@@ -966,37 +991,31 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               )}
             </div>
 
-            {camActive && (
-              <div className="space-y-2 text-xs">
-                {speechProcessing && (
-                  <div className="rounded-xl border border-teal-300 bg-teal-50 p-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between text-teal-900 font-bold">
-                      <span>Understanding what you said...</span>
-                      <span>Processing</span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-teal-200 overflow-hidden">
-                      <div className="h-full w-2/3 rounded-full bg-teal-700 animate-pulse" />
-                    </div>
-                  </div>
-                )}
-                <div className="flex items-center justify-between text-teal-800 font-bold">
-                  <span>{detectedZone}</span>
-                  <span>Hold: {holdProgress}%</span>
+            {/* Fixed-height status & controls so camera position never jumps */}
+            <div className="space-y-2 text-xs min-h-[155px] flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-teal-800 font-bold gap-2">
+                  <span className="truncate">{detectedZone}</span>
+                  <span className="shrink-0">
+                    {speechProcessing ? 'Listening...' : camActive ? `Hold: ${holdProgress}%` : ''}
+                  </span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
                   <div
-                    className="h-full bg-teal-700 transition-all duration-100"
-                    style={{ width: `${holdProgress}%` }}
+                    className={`h-full transition-all duration-150 ${
+                      speechProcessing ? 'w-2/3 bg-teal-600 animate-pulse' : 'bg-teal-700'
+                    }`}
+                    style={speechProcessing ? undefined : { width: `${holdProgress}%` }}
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-1.5 pt-1 text-[11px]">
                   <div className="rounded-lg bg-white border border-slate-200 px-2 py-1 text-center">
                     <span className="block text-slate-500">Hand</span>
-                    <strong className="text-slate-900">{bodySignals.hand}</strong>
+                    <strong className="text-slate-900 truncate block">{bodySignals.hand}</strong>
                   </div>
                   <div className="rounded-lg bg-white border border-slate-200 px-2 py-1 text-center">
                     <span className="block text-slate-500">Eyes</span>
-                    <strong className="text-slate-900">{bodySignals.eyes}</strong>
+                    <strong className="text-slate-900 truncate block">{bodySignals.eyes}</strong>
                   </div>
                   <div className="rounded-lg bg-white border border-slate-200 px-2 py-1 text-center">
                     <span className="block text-slate-500">Mouth</span>
@@ -1010,40 +1029,40 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     </>
                   ) : (
                     <>
-                      <strong>Daily Sign Language (Hold 1s):</strong> Open Hand = Hello • Thumbs Up = Yes • Down = No • 1 Finger = Water • 2 = Thanks • 3 = Lift • 4 = Restroom • OK = Fine • Call (Thumb+Pinky) = Family • Fist = Medical • Hold Eyes 1.2s = Help
+                      <strong>Daily Sign Language (Hold 1s):</strong> Open Hand = Hello • Thumbs Up = Yes • Down = No • 1 Finger = Water • 2 = Thanks • 3 = Lift • 4 = Restroom • OK = Fine • Call = Family • Fist = Medical
                     </>
                   )}
                 </p>
               </div>
-            )}
 
-            {camError && <p className="text-xs font-semibold text-amber-800">{camError}</p>}
+              {camError && <p className="text-xs font-semibold text-amber-800">{camError}</p>}
 
-            {camActive && (
-              <div className="flex gap-2">
+              <div className="flex gap-2 pt-1">
                 <button
                   type="button"
+                  disabled={!camActive}
                   onClick={() => {
                     const next = !camPaused;
                     camPausedRef.current = next;
                     setCamPaused(next);
-                    setDetectedZone(next ? 'Camera Paused' : 'Show your hand sign...');
+                    setDetectedZone(next ? 'Camera Paused' : 'Listening & Watching...');
                   }}
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-amber-500 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-amber-500 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-40"
                 >
                   {camPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
                   <span>{camPaused ? 'Resume' : 'Pause'}</span>
                 </button>
                 <button
                   type="button"
+                  disabled={!camActive}
                   onClick={stopCamera}
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-rose-500 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-900 hover:bg-rose-100"
+                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-rose-500 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-900 hover:bg-rose-100 disabled:opacity-40"
                 >
                   <CameraOff className="h-4 w-4" />
-                  <span>Stop Camera</span>
+                  <span>Stop</span>
                 </button>
               </div>
-            )}
+            </div>
           </div>
         </div>
       )}
