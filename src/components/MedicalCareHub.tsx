@@ -1,0 +1,250 @@
+import React, { useState } from 'react';
+import {
+  PhoneCall,
+  ShieldPlus,
+  MessageSquareHeart,
+  Send,
+  Globe2,
+  ExternalLink,
+  Volume2,
+} from 'lucide-react';
+
+interface ChatMsg {
+  sender: 'user' | 'care';
+  text: string;
+}
+
+const HELPLINES = [
+  { name: 'National Emergency (India / EU)', number: '112', tag: '24/7 Urgent' },
+  { name: 'Ambulance / Medical Emergency', number: '108', tag: 'Medical' },
+  { name: 'Senior Citizen Helpline (Elder Line)', number: '14567', tag: 'Seniors' },
+  { name: 'Kiran Mental Health Support', number: '1800-599-0019', tag: 'Free & Confidential' },
+  { name: 'US / Canada Emergency', number: '911', tag: 'Global' },
+  { name: 'UK Emergency', number: '999', tag: 'Global' },
+];
+
+const INSURANCE_SCHEMES = [
+  {
+    title: 'Niramaya Health Insurance (PwD)',
+    desc: 'Govt-backed health cover up to ₹1 Lakh for persons with autism, cerebral palsy, intellectual & multiple disabilities — no pre-insurance medical test required.',
+    badge: 'India • Disability Cover',
+  },
+  {
+    title: 'Ayushman Bharat (PM-JAY) & UDID',
+    desc: 'Cashless hospital treatment up to ₹5 Lakh/year plus UDID card benefits for subsidized assistive devices and travel concessions.',
+    badge: 'Hospital & Devices',
+  },
+  {
+    title: 'Global Rehab & Assistive Coverage',
+    desc: 'Documentation support for reimbursement claims on Electrolarynx, hearing amplifiers, and mobility walkers with global insurers.',
+    badge: 'Global Claims',
+  },
+];
+
+function getEmpatheticReply(input: string): string {
+  const q = input.toLowerCase();
+  if (q.includes('pain') || q.includes('dard') || q.includes('दर्द') || q.includes('hurt')) {
+    return 'I am really sorry you are in pain right now. Please tap the red Emergency SOS button or call 108 / 112 if it is urgent. You can also use our Speak For Me tool above to tell a family member or doctor immediately.';
+  }
+  if (q.includes('alone') || q.includes('sad') || q.includes('akela') || q.includes('अकेला') || q.includes('stress') || q.includes('tension')) {
+    return 'You are not alone — I am right here with you. Take a slow, deep breath. If you want to talk to a caring human counselor anytime for free, you can call Kiran Helpline (1800-599-0019) or Senior Elder Line (14567). Tell me what is on your mind.';
+  }
+  if (q.includes('voice') || q.includes('bol') || q.includes('speech') || q.includes('electrolarynx') || q.includes('आवाज़')) {
+    return 'If speaking feels hard or tiring, you do not have to force your voice. Use our Write Now / Speak Now camera above, or check the Sahara VoicePro Electrolarynx in the Medical Devices section below — it helps many post-surgery patients speak clearly.';
+  }
+  if (q.includes('insurance') || q.includes('money') || q.includes('bima') || q.includes('बीमा')) {
+    return 'For medical and assistive device support, check Niramaya Health Insurance (for persons with disabilities), Ayushman Bharat (PM-JAY), and UDID subsidies listed right next to this chat.';
+  }
+  return 'I hear you, and you can share anything openly here without any judgment. Whether you need someone to listen, help communicating with family, or guidance on medical devices and helplines, I am right here for you.';
+}
+
+export const MedicalCareHub: React.FC = () => {
+  const [messages, setMessages] = useState<ChatMsg[]>([
+    {
+      sender: 'care',
+      text: 'Namaste! I am Sahara Care Companion. You can talk to me openly about how you are feeling, any pain, loneliness, or help you need with devices and insurance.',
+    },
+  ]);
+  const [input, setInput] = useState('');
+
+  const handleSend = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = input.trim();
+    if (!trimmed) return;
+    const reply = getEmpatheticReply(trimmed);
+    setMessages((prev) => [...prev, { sender: 'user', text: trimmed }, { sender: 'care', text: reply }]);
+    setInput('');
+  };
+
+  const speakLastReply = (text: string) => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.94;
+    window.speechSynthesis.speak(u);
+  };
+
+  return (
+    <section id="care-hub" className="scroll-mt-20 space-y-8">
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* 1. Empathetic Care Companion */}
+        <div className="flex flex-col justify-between rounded-3xl border-2 border-teal-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white">
+                <MessageSquareHeart className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">Sahara Care Companion</h2>
+                <p className="text-xs text-slate-600">Share openly — warm, judgment-free support</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="h-56 overflow-y-auto space-y-3 rounded-2xl bg-slate-50 p-4 border border-slate-200">
+            {messages.map((m, idx) => (
+              <div
+                key={idx}
+                className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}
+              >
+                <div
+                  className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed ${
+                    m.sender === 'user'
+                      ? 'bg-teal-700 text-white font-medium'
+                      : 'bg-white border border-slate-200 text-slate-800 shadow-sm'
+                  }`}
+                >
+                  {m.text}
+                </div>
+                {m.sender === 'care' && (
+                  <button
+                    type="button"
+                    onClick={() => speakLastReply(m.text)}
+                    className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:underline"
+                  >
+                    <Volume2 className="h-3 w-3" />
+                    <span>Listen</span>
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={handleSend} className="flex gap-2">
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Write how you feel or ask anything..."
+              className="flex-1 rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-teal-700"
+            />
+            <button
+              type="submit"
+              aria-label="Send message to Sahara Care Companion"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800"
+            >
+              <Send className="h-4 w-4" />
+              <span className="hidden sm:inline">Send</span>
+            </button>
+          </form>
+        </div>
+
+        {/* 2. 24/7 Medical & Care Helplines */}
+        <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white">
+              <PhoneCall className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">24/7 Care &amp; Emergency Helplines</h2>
+              <p className="text-xs text-slate-600">Tap any number to call directly</p>
+            </div>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {HELPLINES.map((h) => (
+              <a
+                key={h.number}
+                href={`tel:${h.number.replace(/[^0-9+]/g, '')}`}
+                className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 hover:border-rose-500 hover:bg-rose-50/40 transition"
+              >
+                <div>
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-rose-700">
+                    {h.tag}
+                  </span>
+                  <span className="text-xs sm:text-sm font-bold text-slate-900">{h.name}</span>
+                </div>
+                <span className="shrink-0 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-extrabold text-white">
+                  {h.number}
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Health & Disability Insurance + Cross-Marketing Ecosystem */}
+      <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white">
+              <ShieldPlus className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">
+                Medical Insurance, Subsidies &amp; Partner Ecosystem
+              </h2>
+              <p className="text-xs text-slate-600">
+                Healthcare coverage, assistive machines, e-commerce &amp; trusted partner tools
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          {INSURANCE_SCHEMES.map((s) => (
+            <div
+              key={s.title}
+              className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2"
+            >
+              <span className="inline-block rounded-full bg-teal-100 px-2.5 py-0.5 text-[11px] font-bold text-teal-900">
+                {s.badge}
+              </span>
+              <h3 className="text-sm sm:text-base font-extrabold text-slate-900">{s.title}</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Cross-Marketing Ecosystem Strip */}
+        <div className="border-t border-slate-100 pt-4">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+            <Globe2 className="h-3.5 w-3.5 text-teal-700" />
+            Explore Our Complete Digital &amp; Care Ecosystem
+          </p>
+          <div className="flex flex-wrap gap-2.5">
+            {[
+              { name: 'AI Is Everywhere', desc: 'Daily AI Tools', url: 'https://aiiseverywhere.com' },
+              { name: 'PromptLagao', desc: 'Creator & AI Prompts', url: 'https://promptlagao.com' },
+              { name: 'ShopToScreen', desc: 'E-Commerce & Digital', url: 'https://shoptoscreen.com' },
+              { name: 'TrustGhar', desc: 'Accessible Homes', url: 'https://trustghar.com' },
+              { name: 'BhawayBhalla', desc: 'Founder & Consulting', url: 'https://bhawaybhalla.com' },
+            ].map((site) => (
+              <a
+                key={site.name}
+                href={site.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 hover:border-teal-700 hover:bg-teal-50 transition"
+              >
+                <span>{site.name}</span>
+                <span className="text-[11px] font-normal text-slate-500">• {site.desc}</span>
+                <ExternalLink className="h-3 w-3 text-teal-700" />
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
