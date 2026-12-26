@@ -644,11 +644,19 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     setDetectedZone('Opening Camera...');
 
     try {
-      // 1. Open webcam FIRST so video appears in <300ms with zero wait!
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-        audio: false,
-      });
+      // 1. Open webcam FIRST with universal fallback (works on HD, budget, and older USB webcams)
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } },
+          audio: false,
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -674,6 +682,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               },
               runningMode: 'VIDEO',
               numHands: 1,
+              minHandDetectionConfidence: 0.4,
+              minHandPresenceConfidence: 0.4,
+              minTrackingConfidence: 0.4,
             });
           } catch {
             recognizerRef.current = await GestureRecognizer.createFromOptions(vision, {
@@ -684,6 +695,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               },
               runningMode: 'VIDEO',
               numHands: 1,
+              minHandDetectionConfidence: 0.4,
+              minHandPresenceConfidence: 0.4,
+              minTrackingConfidence: 0.4,
             });
           }
         }
@@ -698,6 +712,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               outputFaceBlendshapes: true,
               runningMode: 'VIDEO',
               numFaces: 1,
+              minFaceDetectionConfidence: 0.4,
+              minFacePresenceConfidence: 0.4,
+              minTrackingConfidence: 0.4,
             });
           } catch {
             faceLandmarkerRef.current = await FaceLandmarker.createFromOptions(vision, {
@@ -709,6 +726,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               outputFaceBlendshapes: true,
               runningMode: 'VIDEO',
               numFaces: 1,
+              minFaceDetectionConfidence: 0.4,
+              minFacePresenceConfidence: 0.4,
+              minTrackingConfidence: 0.4,
             });
           }
         }
@@ -1180,7 +1200,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 autoPlay
                 playsInline
                 muted
-                className={`h-full w-full object-cover scale-x-[-1] ${camActive ? 'block' : 'hidden'}`}
+                className={`h-full w-full object-cover scale-x-[-1] brightness-110 contrast-105 ${camActive ? 'block' : 'hidden'}`}
               />
               <canvas
                 ref={canvasRef}
