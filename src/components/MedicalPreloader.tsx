@@ -118,15 +118,16 @@ export const MedicalPreloader: React.FC<{ onOpenTools?: () => void }> = ({ onOpe
             <path d="M29.5 25 H32.5 V27.5 H35 V30.5 H32.5 V33 H29.5 V30.5 H27 V27.5 H29.5 Z" fill="#e11d48" />
             {/* Clinic Door */}
             <rect x="23" y="42" width="16" height="22" rx="1.5" fill="#0f766e" />
-            {/* Caretaker assisting Patient on Stretcher towards Road */}
-            <circle cx="76" cy="44" r="3.5" fill="#0f766e" />
-            <line x1="76" y1="48" x2="76" y2="59" stroke="#0f766e" strokeWidth="2.5" strokeLinecap="round" />
-            <line x1="76" y1="51" x2="84" y2="53" stroke="#0f766e" strokeWidth="2" strokeLinecap="round" />
-            {/* Stretcher + Patient */}
-            <rect x="82" y="53" width="22" height="3.5" rx="1.5" fill="#e11d48" />
-            <circle cx="87" cy="50" r="2.6" fill="#f59e0b" />
-            <line x1="85" y1="57" x2="85" y2="63" stroke="#334155" strokeWidth="1.8" />
-            <line x1="101" y1="57" x2="101" y2="63" stroke="#334155" strokeWidth="1.8" />
+            {/* Caretaker rolling Patient on Stretcher into Ambulance */}
+            <g className="stretcher-load-anim">
+              <circle cx="62" cy="44" r="3.2" fill="#0f766e" />
+              <line x1="62" y1="48" x2="62" y2="59" stroke="#0f766e" strokeWidth="2.4" strokeLinecap="round" />
+              <line x1="62" y1="51" x2="70" y2="53" stroke="#0f766e" strokeWidth="2" strokeLinecap="round" />
+              <rect x="68" y="53" width="22" height="3.5" rx="1.5" fill="#e11d48" />
+              <circle cx="73" cy="50" r="2.6" fill="#f59e0b" />
+              <line x1="71" y1="57" x2="71" y2="63" stroke="#334155" strokeWidth="1.8" />
+              <line x1="87" y1="57" x2="87" y2="63" stroke="#334155" strokeWidth="1.8" />
+            </g>
           </svg>
 
           {/* Right Side Main Hospital (Right in the bottom-right corner) */}
@@ -147,9 +148,15 @@ export const MedicalPreloader: React.FC<{ onOpenTools?: () => void }> = ({ onOpe
             <path d="M35.5 34 H40.5 V37 H43.5 V42 H40.5 V45 H35.5 V42 H32.5 V37 H35.5 Z" fill="#e11d48" />
             {/* Glowing Emergency Entrance */}
             <rect x="27" y="49" width="22" height="19" rx="2" fill="#fef08a" stroke="#0f766e" strokeWidth="1.5" />
-            {/* Nurse Receiving Patient */}
+            {/* Nurse & Stretcher Unloading Patient into Hospital Entrance */}
             <circle cx="8" cy="49" r="3" fill="#0f766e" />
             <line x1="8" y1="52" x2="8" y2="63" stroke="#0f766e" strokeWidth="2.2" strokeLinecap="round" />
+            <g className="stretcher-unload-anim">
+              <rect x="10" y="56" width="20" height="3.5" rx="1.5" fill="#e11d48" />
+              <circle cx="15" cy="53" r="2.5" fill="#f59e0b" />
+              <line x1="13" y1="60" x2="13" y2="65" stroke="#334155" strokeWidth="1.6" />
+              <line x1="27" y1="60" x2="27" y2="65" stroke="#334155" strokeWidth="1.6" />
+            </g>
           </svg>
 
           <a

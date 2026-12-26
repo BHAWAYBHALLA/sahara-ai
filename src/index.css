@@ -89,30 +89,61 @@
 }
 
 @keyframes ambulance-cross {
-  0%, 16% {
+  0%, 18% {
     transform: translateX(48px);
-    opacity: 1;
   }
-  68%, 90% {
-    transform: translateX(calc(100vw - 250px));
-    opacity: 1;
+  56%, 76% {
+    transform: translateX(calc(100vw - 265px));
   }
-  95% {
-    transform: translateX(calc(100vw - 250px));
-    opacity: 0;
-  }
-  96% {
-    transform: translateX(48px);
-    opacity: 0;
-  }
-  100% {
-    transform: translateX(48px);
-    opacity: 1;
+  98%, 100% {
+    transform: translateX(calc(100vw + 240px));
   }
 }
 
 .ambulance-cruise {
-  animation: ambulance-cross 12s ease-in-out infinite;
+  animation: ambulance-cross 14s ease-in-out infinite;
+}
+
+@keyframes stretcher-load {
+  0%, 4% {
+    transform: translateX(0px);
+    opacity: 1;
+  }
+  16% {
+    transform: translateX(36px);
+    opacity: 0;
+  }
+  17%, 100% {
+    transform: translateX(0px);
+    opacity: 0;
+  }
+}
+
+.stretcher-load-anim {
+  animation: stretcher-load 14s ease-in-out infinite;
+}
+
+@keyframes stretcher-unload {
+  0%, 56% {
+    transform: translateX(-34px);
+    opacity: 0;
+  }
+  62% {
+    transform: translateX(-14px);
+    opacity: 1;
+  }
+  74% {
+    transform: translateX(22px);
+    opacity: 0;
+  }
+  75%, 100% {
+    transform: translateX(22px);
+    opacity: 0;
+  }
+}
+
+.stretcher-unload-anim {
+  animation: stretcher-unload 14s ease-in-out infinite;
 }
 
 .ambulance-cruise:hover {
