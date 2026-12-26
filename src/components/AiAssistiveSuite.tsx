@@ -231,10 +231,11 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       | 'bathroom'
       | 'food'
       | 'calm'
+      | 'iloveyou'
   ): string => {
     const p = getActivePhrases();
     const isHi = voiceLangRef.current.startsWith('hi');
-    const extras: Record<'bye' | 'okay' | 'call' | 'bathroom' | 'food' | 'calm', string> = {
+    const extras: Record<'bye' | 'okay' | 'call' | 'bathroom' | 'food' | 'calm' | 'iloveyou', string> = {
       bye: isHi ? 'अलविदा, फिर मिलेंगे! ध्यान रखिएगा।' : 'Goodbye! See you soon, take care.',
       okay: isHi ? 'मैं ठीक हूँ, धन्यवाद।' : 'I am okay, thank you.',
       call: isHi ? 'कृपया मेरे परिवार को कॉल करें।' : 'Please call my family or caregiver.',
@@ -243,6 +244,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       calm: isHi
         ? 'कृपया शांत रहें और सम्मान से बात करें।'
         : 'Please stay calm and communicate respectfully.',
+      iloveyou: isHi ? 'मैं आपसे बहुत प्यार करता हूँ!' : 'I love you!',
     };
     if (
       key === 'bye' ||
@@ -250,7 +252,8 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       key === 'call' ||
       key === 'bathroom' ||
       key === 'food' ||
-      key === 'calm'
+      key === 'calm' ||
+      key === 'iloveyou'
     ) {
       return extras[key];
     }
@@ -419,15 +422,21 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               eyeClosedSinceRef.current = { since: 0, fired: false };
             }
 
-            // Spatial Body-Language: Hand near Mouth (Eating/Food) or Hand near Ear (Music)
+            // Spatial Body-Language: Thumb-to-Mouth (Drink Water), Fingers-to-Mouth (Eat Food), Hand-to-Ear (Music)
             const face = faceResults?.faceLandmarks?.[0];
             if (face && handLm && !isSpeakingRef.current) {
               const hx = handLm[8].x;
               const hy = handLm[8].y;
+              const tx = handLm[4].x;
+              const ty = handLm[4].y;
               const mouthPt = face[13];
               const earL = face[234];
               const earR = face[454];
 
+              const thumbNearMouth =
+                mouthPt &&
+                Math.hypot(tx - mouthPt.x, ty - mouthPt.y) < 0.12 &&
+                Math.hypot(hx - mouthPt.x, hy - mouthPt.y) > 0.12;
               const nearMouth =
                 mouthPt && Math.hypot(hx - mouthPt.x, hy - mouthPt.y) < 0.13;
               const nearEar =
@@ -437,7 +446,10 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               const isHi = voiceLangRef.current.startsWith('hi');
               let spatialKey = '';
               let spatialText = '';
-              if (nearMouth) {
+              if (thumbNearMouth) {
+                spatialKey = 'Thumb to Mouth (Drink Water)';
+                spatialText = isHi ? 'मुझे पानी पीना है, कृपया पानी दें।' : 'I need water, please.';
+              } else if (nearMouth) {
                 spatialKey = 'Hand near Mouth (Hungry / Eat)';
                 spatialText = isHi
                   ? 'मुझे कुछ खाने का मन कर रहा है, कृपया खाना दें।'

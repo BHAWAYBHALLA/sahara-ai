@@ -33,6 +33,7 @@ export function classifyHandSign(
     | 'bathroom'
     | 'food'
     | 'calm'
+    | 'iloveyou'
     | null;
   label: string | null;
 } {
@@ -89,8 +90,15 @@ export function classifyHandSign(
   if (mediapipeGesture === 'Closed_Fist') {
     return { letter: 'S', dailyKey: 'medical', label: 'Closed Fist (Medical)' };
   }
+  if (mediapipeGesture === 'ILoveYou') {
+    return { letter: null, dailyKey: 'iloveyou', label: 'I Love You Sign' };
+  }
 
   // 2. Conflict-free 21-landmark geometric sign classification
+  // "I Love You" (Thumb + Index + Pinky up, Middle + Ring curled)
+  if (thumbOut && indexUp && !middleUp && !ringUp && pinkyUp) {
+    return { letter: null, dailyKey: 'iloveyou', label: 'I Love You Sign' };
+  }
   // Middle finger only up (distinguish offensive gesture cleanly so it never misreads as Water/1 Finger)
   if (!indexUp && middleUp && !ringUp && !pinkyUp) {
     return { letter: null, dailyKey: 'calm', label: 'Warning / Stay Calm' };
