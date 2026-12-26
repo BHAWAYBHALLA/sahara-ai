@@ -672,7 +672,7 @@ export function App() {
       <footer className="border-t border-slate-200 bg-white pt-8 pb-28 text-center text-xs sm:text-sm text-slate-600">
         <div className="mx-auto max-w-6xl px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <span className="font-semibold text-slate-800">
-            © {new Date().getFullYear()} Sahara AI Portal (saharaai.com)
+            © {new Date().getFullYear()} Sahara AI Portal
           </span>
           <span>
             {copy.footerDisclaimer}
