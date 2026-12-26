@@ -96,6 +96,11 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     fired: false,
   });
   const eyeClosedSinceRef = useRef<{ since: number; fired: boolean }>({ since: 0, fired: false });
+  const mouthTriggerRef = useRef<{ since: number; fired: boolean; relaxedAt: number }>({
+    since: 0,
+    fired: false,
+    relaxedAt: 0,
+  });
   const fingerHistoryRef = useRef<{ x: number; t: number }[]>([]);
   const headHistoryRef = useRef<{ x: number; y: number; t: number }[]>([]);
   const lastNodShakeRef = useRef<number>(0);
@@ -303,14 +308,20 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     return (p as any)[key] || p.hello || 'Hello!';
   };
 
-  const emitByMode = (text: string) => {
+  const messageRef = useRef<string>(message);
+  useEffect(() => {
+    messageRef.current = message;
+  }, [message]);
+
+  const emitByMode = (text: string, allowRepeat = false) => {
     const clean = text.trim();
     if (!clean || isSpeakingRef.current) return;
     const now = Date.now();
-    // Never repeat the exact same phrase within 8 seconds
+    // Prevent accidental double-fire within 1.4s (or 8s for passive gestures)
+    const cooldown = allowRepeat ? 1400 : 8000;
     if (
       lastEmittedRef.current.text === clean &&
-      now - lastEmittedRef.current.time < 8000
+      now - lastEmittedRef.current.time < cooldown
     ) {
       return;
     }
@@ -499,21 +510,43 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               eyeClosedSinceRef.current = { since: 0, fired: false };
             }
 
-            // Live Viseme readout (visual-only — never blurts out random preset sentences while user speaks)
+            // Live Viseme + Silent Mouth-to-Speak Trigger:
+            // When user moves mouth silently (jawOpen >= 0.22 for 250ms) and mic isn't picking up speech,
+            // it speaks/writes the active message ONCE per mouth-open cycle (resets cleanly when mouth closes).
             const viseme = classifyViseme(getScore);
-            if (viseme.code !== 'REST' && !matchToken && !speechProcessing) {
+            if (viseme.code !== 'REST' && !matchToken && !speechProcessingRef.current) {
               setDetectedZone(`Lips: ${viseme.label}`);
             }
 
-            // Deliberate Head Nod (Yes) / Head Shake (No) ONLY when quiet for 2.5s+ (or in Auto-Scan), so talking NEVER triggers Yes/No
+            if (jawOpen >= 0.22 && !matchToken && !speechProcessingRef.current && !isSpeakingRef.current) {
+              if (!mouthTriggerRef.current.fired) {
+                if (mouthTriggerRef.current.since === 0) {
+                  mouthTriggerRef.current = { since: now, fired: false, relaxedAt: 0 };
+                } else if (now - mouthTriggerRef.current.since >= 250) {
+                  mouthTriggerRef.current.fired = true;
+                  const activeText = messageRef.current.trim() || getActivePhrases().hello || 'Hello!';
+                  setDetectedZone(`Mouth Trigger -> ${viseme.label}`);
+                  emitByMode(activeText, true);
+                }
+              }
+            } else if (jawOpen < 0.12) {
+              if (mouthTriggerRef.current.relaxedAt === 0) {
+                mouthTriggerRef.current.relaxedAt = now;
+              } else if (now - mouthTriggerRef.current.relaxedAt >= 250) {
+                mouthTriggerRef.current = { since: 0, fired: false, relaxedAt: 0 };
+              }
+            } else {
+              mouthTriggerRef.current.relaxedAt = 0;
+            }
+
+            // Deliberate Head Nod (Yes) / Head Shake (No) only when Auto-Scan is ON (prevents stray Yes/No while sitting/talking)
             const nosePt = faceResults?.faceLandmarks?.[0]?.[1];
-            const isQuietLongEnough = now - lastMouthActiveRef.current > 2500;
             if (
               nosePt &&
+              autoScanRef.current &&
               jawOpen < 0.1 &&
               !isSpeakingRef.current &&
-              !speechProcessingRef.current &&
-              (autoScanRef.current || isQuietLongEnough)
+              !speechProcessingRef.current
             ) {
               headHistoryRef.current.push({ x: nosePt.x, y: nosePt.y, t: now });
               headHistoryRef.current = headHistoryRef.current.filter((p) => now - p.t < 850);
@@ -525,17 +558,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 if (dy > 0.115 && dy > dx * 2.0) {
                   lastNodShakeRef.current = now;
                   headHistoryRef.current = [];
-                  if (autoScanRef.current) {
-                    selectScannedScenario();
-                  } else {
-                    setDetectedZone('Head Nod -> Yes');
-                    emitByMode(getDailyPhraseByKey('yes'));
-                  }
-                } else if (dx > 0.125 && dx > dy * 2.0) {
-                  lastNodShakeRef.current = now;
-                  headHistoryRef.current = [];
-                  setDetectedZone('Head Shake -> No');
-                  emitByMode(getDailyPhraseByKey('no'));
+                  selectScannedScenario();
                 }
               }
             } else {
