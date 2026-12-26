@@ -7,6 +7,10 @@ import {
   Globe2,
   ExternalLink,
   Volume2,
+  Stethoscope,
+  Pill,
+  MapPin,
+  HeartHandshake,
 } from 'lucide-react';
 
 interface ChatMsg {
@@ -17,10 +21,10 @@ interface ChatMsg {
 const HELPLINES = [
   { name: 'National Emergency (India / EU)', number: '112', tag: '24/7 Urgent' },
   { name: 'Ambulance / Medical Emergency', number: '108', tag: 'Medical' },
+  { name: 'Tele-MANAS Mental Health & Counseling', number: '14416', tag: '24/7 Counseling' },
   { name: 'Senior Citizen Helpline (Elder Line)', number: '14567', tag: 'Seniors' },
   { name: 'Kiran Mental Health Support', number: '1800-599-0019', tag: 'Free & Confidential' },
   { name: 'US / Canada Emergency', number: '911', tag: 'Global' },
-  { name: 'UK Emergency', number: '999', tag: 'Global' },
 ];
 
 const INSURANCE_SCHEMES = [
@@ -86,7 +90,141 @@ export const MedicalCareHub: React.FC = () => {
 
   return (
     <section id="care-hub" className="scroll-mt-20 space-y-8">
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* Complete All-in-One Medical Services: Doctors, Medicines, 24/7 Chemists & Counseling */}
+      <div className="rounded-3xl border-2 border-teal-200 bg-white p-6 shadow-sm space-y-5">
+        <div className="border-b border-slate-100 pb-3">
+          <h2 className="text-xl font-extrabold text-slate-900">
+            All-in-One Medical Services (Doctors, Chemists, Medicines &amp; Counseling)
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-600">
+            Everything needed for patient care in one place — verified directories &amp; nearby locators
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* 1. Doctors & Tele-Consult */}
+          <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div className="space-y-1.5">
+              <Stethoscope className="h-6 w-6 text-teal-700" aria-hidden="true" />
+              <h3 className="text-base font-extrabold text-slate-900">Doctors &amp; ENT</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Free Govt Telemedicine (eSanjeevani), ENT, Speech Therapists, Neuro &amp; Physio specialists.
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <a
+                href="https://esanjeevani.mohfw.gov.in/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-between rounded-xl bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800"
+              >
+                <span>eSanjeevani Free Doctor</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href="https://www.google.com/maps/search/ENT+and+speech+specialist+hospital+near+me"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:border-teal-700"
+              >
+                <span>Nearby Doctors Map</span>
+                <MapPin className="h-3.5 w-3.5 text-teal-700" />
+              </a>
+            </div>
+          </div>
+
+          {/* 2. Medicines & 24/7 Chemist Shops */}
+          <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div className="space-y-1.5">
+              <Pill className="h-6 w-6 text-teal-700" aria-hidden="true" />
+              <h3 className="text-base font-extrabold text-slate-900">Chemists &amp; Medicines</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Find 24/7 open chemist shops near you, affordable Jan Aushadhi generics &amp; home delivery.
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <a
+                href="https://www.google.com/maps/search/24+hour+chemist+medical+store+near+me"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-between rounded-xl bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800"
+              >
+                <span>24/7 Chemists Near Me</span>
+                <MapPin className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href="https://www.1mg.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:border-teal-700"
+              >
+                <span>Order Medicines (1mg)</span>
+                <ExternalLink className="h-3.5 w-3.5 text-teal-700" />
+              </a>
+            </div>
+          </div>
+
+          {/* 3. Counseling & Mental Wellness */}
+          <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div className="space-y-1.5">
+              <HeartHandshake className="h-6 w-6 text-teal-700" aria-hidden="true" />
+              <h3 className="text-base font-extrabold text-slate-900">Counseling &amp; Therapy</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                24/7 confidential mental health counseling (Tele-MANAS 14416) &amp; speech-rehab guidance.
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <a
+                href="tel:14416"
+                className="inline-flex items-center justify-between rounded-xl bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800"
+              >
+                <span>Call Counseling (14416)</span>
+                <PhoneCall className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href="#care-companion"
+                className="inline-flex items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:border-teal-700"
+              >
+                <span>Chat with Sahara AI</span>
+                <MessageSquareHeart className="h-3.5 w-3.5 text-teal-700" />
+              </a>
+            </div>
+          </div>
+
+          {/* 4. Labs, Blood Bank & Rehab */}
+          <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div className="space-y-1.5">
+              <ShieldPlus className="h-6 w-6 text-teal-700" aria-hidden="true" />
+              <h3 className="text-base font-extrabold text-slate-900">Labs, Rehab &amp; Insurance</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Find nearby diagnostic labs, physiotherapy centers, blood banks &amp; Jan Aushadhi Kendras.
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <a
+                href="https://www.google.com/maps/search/diagnostic+lab+and+physiotherapy+center+near+me"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-between rounded-xl bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800"
+              >
+                <span>Labs &amp; Physio Near Me</span>
+                <MapPin className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href="https://www.google.com/maps/search/Jan+Aushadhi+Kendra+near+me"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:border-teal-700"
+              >
+                <span>Jan Aushadhi Stores</span>
+                <MapPin className="h-3.5 w-3.5 text-teal-700" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="care-companion" className="grid gap-6 lg:grid-cols-2 scroll-mt-24">
         {/* 1. Empathetic Care Companion */}
         <div className="flex flex-col justify-between rounded-3xl border-2 border-teal-200 bg-white p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
