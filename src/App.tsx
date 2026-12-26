@@ -16,6 +16,10 @@ import {
   Pill,
   Droplets,
   ExternalLink,
+  HeartHandshake,
+  Activity,
+  FolderHeart,
+  UserCheck,
 } from 'lucide-react';
 import { type AssistiveDevice, type LangCode, UI_COPY } from './data/catalog';
 import { AccessibilityBar } from './components/AccessibilityBar';
@@ -530,6 +534,63 @@ export function App() {
                   }`}
                 >
                   {copy.dept4Sub}
+                </div>
+              </div>
+            </button>
+
+            <a
+              href="https://www.google.com/maps/search/home+nursing+and+wheelchair+ambulance+near+me"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-5 text-left text-slate-900 shadow-xs hover:border-teal-600 transition"
+            >
+              <UserCheck className="h-6 w-6 shrink-0 mt-0.5 text-teal-700" />
+              <div>
+                <div className="text-sm font-extrabold">9. Home Nursing</div>
+                <div className="text-xs mt-1 text-slate-600">
+                  Home nurses, caretakers &amp; wheelchair van
+                </div>
+              </div>
+            </a>
+
+            <a
+              href="tel:14416"
+              className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-5 text-left text-slate-900 shadow-xs hover:border-teal-600 transition"
+            >
+              <HeartHandshake className="h-6 w-6 shrink-0 mt-0.5 text-teal-700" />
+              <div>
+                <div className="text-sm font-extrabold">10. Mental Health (14416)</div>
+                <div className="text-xs mt-1 text-slate-600">
+                  24/7 free counseling &amp; emotional support
+                </div>
+              </div>
+            </a>
+
+            <a
+              href="https://www.google.com/maps/search/physiotherapy+and+rehabilitation+center+near+me"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-5 text-left text-slate-900 shadow-xs hover:border-teal-600 transition"
+            >
+              <Activity className="h-6 w-6 shrink-0 mt-0.5 text-teal-700" />
+              <div>
+                <div className="text-sm font-extrabold">11. Physio &amp; Rehab</div>
+                <div className="text-xs mt-1 text-slate-600">
+                  Physiotherapy, stroke &amp; speech therapy
+                </div>
+              </div>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => jumpToStep('tools')}
+              className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-5 text-left text-slate-900 shadow-xs hover:border-teal-600 transition"
+            >
+              <FolderHeart className="h-6 w-6 shrink-0 mt-0.5 text-teal-700" />
+              <div>
+                <div className="text-sm font-extrabold">12. Health Vault &amp; ABHA</div>
+                <div className="text-xs mt-1 text-slate-600">
+                  Save X-Ray/Lab notes &amp; govt ABHA ID
                 </div>
               </div>
             </button>
