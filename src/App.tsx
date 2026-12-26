@@ -75,7 +75,7 @@ export function App() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-lg font-extrabold tracking-tight text-slate-900 leading-none">
-                  Sahara Care Hospital
+                  Sahara AI
                 </span>
                 <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-pulse" />
@@ -83,7 +83,7 @@ export function App() {
                 </span>
               </div>
               <span className="text-[11px] font-bold text-teal-700">
-                Digital Patient Desk • saharaai.com
+                All-in-One Medical &amp; Care Hub
               </span>
             </div>
           </a>
@@ -91,20 +91,19 @@ export function App() {
           <div className="flex items-center gap-2">
             <a
               href="tel:108"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border-2 border-rose-200 bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-700 hover:bg-rose-100 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-rose-200 bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-700 hover:bg-rose-100 transition"
             >
               <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
               <span>108 Ambulance</span>
             </a>
 
-            <button
-              type="button"
-              onClick={() => jumpToTool('mobility')}
+            <a
+              href="tel:112"
               className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-rose-700 transition"
             >
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>SOS</span>
-            </button>
+            </a>
 
             <AccessibilityBar
               lang={lang}

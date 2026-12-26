@@ -382,6 +382,44 @@ export const MedicalCareHub: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* All-Category Doctors, Vision/Opticians, All Labs & X-Ray Directory */}
+        <div className="rounded-2xl border border-teal-200 bg-teal-50/40 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-extrabold text-slate-900">
+              All Specialists, Eye/Opticians, X-Ray &amp; Lab Tests — Under One Roof
+            </h3>
+            <span className="text-[11px] font-bold text-teal-800">
+              Tap any category to find nearby verified care
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { label: 'Ortho & Bone Doctor', q: 'orthopedic+doctor+near+me' },
+              { label: 'Eye / Vision & Optician', q: 'eye+specialist+and+optician+near+me' },
+              { label: 'ENT & Speech Doctor', q: 'ENT+and+speech+specialist+near+me' },
+              { label: 'Heart / Cardiologist', q: 'cardiologist+heart+doctor+near+me' },
+              { label: 'Dental Clinic', q: 'dentist+clinic+near+me' },
+              { label: 'Child / Pediatrician', q: 'pediatrician+child+doctor+near+me' },
+              { label: 'Skin / Dermatologist', q: 'dermatologist+skin+doctor+near+me' },
+              { label: 'Neuro & Brain Doctor', q: 'neurologist+doctor+near+me' },
+              { label: 'X-Ray / MRI / CT Scan', q: 'xray+MRI+CT+scan+imaging+center+near+me' },
+              { label: 'Blood & Pathology Labs', q: 'blood+test+pathology+lab+near+me' },
+              { label: 'All Medicines (Apollo/1mg)', q: '24+hour+pharmacy+medical+store+near+me' },
+            ].map((item) => (
+              <a
+                key={item.label}
+                href={`https://www.google.com/maps/search/${item.q}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 shadow-xs hover:border-teal-700 hover:bg-teal-700 hover:text-white transition"
+              >
+                <span>{item.label}</span>
+                <ExternalLink className="h-3 w-3 opacity-75" />
+              </a>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Prescription / Report Reader & Ambulance GPS Dispatch */}

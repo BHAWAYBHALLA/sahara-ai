@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { HeartPulse, PhoneCall, AlertTriangle, X, MapPin } from 'lucide-react';
+import { Cross, Stethoscope, PhoneCall, AlertTriangle, X, MapPin } from 'lucide-react';
 
 export const MedicalPreloader: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -37,36 +37,15 @@ export const MedicalPreloader: React.FC = () => {
       {loading && (
         <div
           role="status"
-          aria-label="Loading Sahara AI Medical Care Portal"
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#F8FAFC] text-slate-900"
+          aria-label="Loading Sahara AI Medical Portal"
+          className="fixed inset-0 z-[100] pointer-events-none flex items-center justify-center bg-transparent"
         >
-          <div className="flex flex-col items-center gap-4 px-6 text-center">
-            <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-teal-700 text-white shadow-xl shadow-teal-700/20">
-              <HeartPulse className="h-10 w-10 animate-pulse" aria-hidden="true" />
-            </div>
-
-            <svg
-              width="180"
-              height="36"
-              viewBox="0 0 180 36"
-              fill="none"
-              aria-hidden="true"
-              className="text-teal-700"
-            >
-              <path
-                d="M0 18 H48 L58 6 L68 30 L78 12 L86 22 L94 18 H180"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-
-            <div>
-              <p className="text-xl font-extrabold tracking-tight text-slate-900">Sahara AI</p>
-              <p className="text-xs font-bold uppercase tracking-widest text-teal-700 mt-0.5">
-                Medical &amp; Patient Care Portal
-              </p>
+          <div className="relative flex flex-col items-center justify-center">
+            <div className="relative flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-teal-700 to-cyan-700 text-white shadow-2xl shadow-teal-900/30 ring-4 ring-white/80 animate-pulse">
+              <Cross className="h-12 w-12" aria-hidden="true" />
+              <div className="absolute -bottom-2 -right-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-teal-700 shadow-lg ring-2 ring-teal-100">
+                <Stethoscope className="h-5 w-5" aria-hidden="true" />
+              </div>
             </div>
           </div>
         </div>
