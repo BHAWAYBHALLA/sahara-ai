@@ -10,6 +10,9 @@ import {
   ClipboardList,
   Search,
   X,
+  ArrowLeft,
+  MessageCircleHeart,
+  Send,
 } from 'lucide-react';
 import { type AssistiveDevice, type LangCode, UI_COPY } from './data/catalog';
 import { AccessibilityBar } from './components/AccessibilityBar';
@@ -56,11 +59,72 @@ export function App() {
   const [highContrast, setHighContrast] = useState<boolean>(false);
   const [reduceMotion, setReduceMotion] = useState<boolean>(false);
 
-  const [activeStep, setActiveStep] = useState<'speak' | 'doctors' | 'tools' | 'store'>('speak');
+  const [activeStep, setActiveStep] = useState<'home' | 'speak' | 'doctors' | 'tools' | 'store'>('home');
   const [activeToolTab, setActiveToolTab] = useState<'speech' | 'captions' | 'mobility'>('speech');
   const [externalDevice, setExternalDevice] = useState<AssistiveDevice | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpInput, setHelpInput] = useState('');
+  const [helpMsgs, setHelpMsgs] = useState<
+    { sender: 'user' | 'ai'; text: string; actionLabel?: string; step?: 'speak' | 'doctors' | 'tools' | 'store'; url?: string }[]
+  >([
+    {
+      sender: 'ai',
+      text: 'Namaste! May I help you? Tell me in simple words what you need (doctor, dental, medicine, lab, machine, or speech help).',
+    },
+  ]);
+
+  const handleHelpSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = helpInput.trim();
+    if (!q) return;
+    const lower = q.toLowerCase();
+    let reply = {
+      sender: 'ai' as const,
+      text: 'Here is the easiest place to find what you need — tap the button below:',
+      actionLabel: 'Find Doctors, Labs & Medicines',
+      step: 'doctors' as 'speak' | 'doctors' | 'tools' | 'store',
+      url: undefined as string | undefined,
+    };
+
+    if (lower.includes('speak') || lower.includes('bol') || lower.includes('voice') || lower.includes('caption') || lower.includes('camera') || lower.includes('बोल')) {
+      reply = {
+        sender: 'ai',
+        text: 'You can speak using camera/text or read what others say in big letters here:',
+        actionLabel: 'Open Speak & Read AI',
+        step: 'speak',
+        url: undefined,
+      };
+    } else if (lower.includes('108') || lower.includes('sos') || lower.includes('ambulance') || lower.includes('emergency') || lower.includes('pain') || lower.includes('दर्द')) {
+      reply = {
+        sender: 'ai',
+        text: 'For urgent medical help or ambulance right now, tap below to dial 108 directly:',
+        actionLabel: 'Call 108 Ambulance Now',
+        step: 'tools',
+        url: 'tel:108',
+      };
+    } else if (lower.includes('reminder') || lower.includes('dose') || lower.includes('prescription') || lower.includes('rx') || lower.includes('gps') || lower.includes('पर्ची')) {
+      reply = {
+        sender: 'ai',
+        text: 'Manage your daily medicine checklist, upload a prescription, or lock GPS for 108:',
+        actionLabel: 'Open Reminder & GPS Tools',
+        step: 'tools',
+        url: undefined,
+      };
+    } else if (lower.includes('machine') || lower.includes('bp') || lower.includes('wheelchair') || lower.includes('hearing') || lower.includes('electrolarynx') || lower.includes('device')) {
+      reply = {
+        sender: 'ai',
+        text: 'Explore home medical machines, hearing aids, wheelchairs, and speech devices:',
+        actionLabel: 'Open Medical Machines Store',
+        step: 'store',
+        url: undefined,
+      };
+    }
+
+    setHelpMsgs((prev) => [...prev, { sender: 'user', text: q }, reply]);
+    setHelpInput('');
+  };
 
   const searchResults = searchQuery.trim()
     ? SITE_SEARCH_ITEMS.filter(
@@ -157,52 +221,64 @@ export function App() {
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto max-w-5xl px-4 pb-24 pt-8 space-y-8">
-        {/* Clean Minimalist 4-Step Navigator */}
+      <main id="main-content" className="mx-auto max-w-4xl px-4 pb-28 pt-8 space-y-8">
+        {/* Clean Home: 4 Spacious Plain-Language Cards */}
         <section id="ai-tools" className="scroll-mt-20 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
                 {copy.receptionTitle}
               </h1>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-600">
                 {copy.receptionSubtitle}
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={readPageAloud}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-xs hover:border-teal-700 hover:text-teal-800 transition"
-            >
-              <Volume2 className="h-4 w-4 text-teal-700" aria-hidden="true" />
-              <span>{copy.listenGuide}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              {activeStep !== 'home' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveStep('home')}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-teal-700 bg-teal-50 px-4 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 transition"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>All 4 Options</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={readPageAloud}
+                className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-xs hover:border-teal-700 hover:text-teal-800 transition"
+              >
+                <Volume2 className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                <span>{copy.listenGuide}</span>
+              </button>
+            </div>
           </div>
 
-          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => jumpToStep('speak', 'speech')}
-              className={`flex items-start gap-3.5 rounded-2xl p-4 text-left transition ${
+              className={`flex items-start gap-4 rounded-3xl p-6 text-left transition ${
                 activeStep === 'speak'
-                  ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
-                  : 'border border-slate-200 bg-white text-slate-900 hover:border-teal-600'
+                  ? 'bg-teal-700 text-white shadow-xl shadow-teal-700/20'
+                  : 'border border-slate-200 bg-white text-slate-900 shadow-xs hover:border-teal-600'
               }`}
             >
               <MessageSquareText
-                className={`h-6 w-6 shrink-0 mt-0.5 ${
+                className={`h-7 w-7 shrink-0 mt-0.5 ${
                   activeStep === 'speak' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-sm font-extrabold">{copy.dept1Title}</div>
+                <div className="text-base font-extrabold">{copy.dept1Title}</div>
                 <div
-                  className={`text-xs mt-0.5 ${
-                    activeStep === 'speak' ? 'text-teal-100' : 'text-slate-500'
+                  className={`text-xs sm:text-sm mt-1 leading-relaxed ${
+                    activeStep === 'speak' ? 'text-teal-100' : 'text-slate-600'
                   }`}
                 >
-                  Speak by camera, signs or read captions
+                  {copy.dept1Sub}
                 </div>
               </div>
             </button>
@@ -210,25 +286,25 @@ export function App() {
             <button
               type="button"
               onClick={() => jumpToStep('doctors')}
-              className={`flex items-start gap-3.5 rounded-2xl p-4 text-left transition ${
+              className={`flex items-start gap-4 rounded-3xl p-6 text-left transition ${
                 activeStep === 'doctors'
-                  ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
-                  : 'border border-slate-200 bg-white text-slate-900 hover:border-teal-600'
+                  ? 'bg-teal-700 text-white shadow-xl shadow-teal-700/20'
+                  : 'border border-slate-200 bg-white text-slate-900 shadow-xs hover:border-teal-600'
               }`}
             >
               <Stethoscope
-                className={`h-6 w-6 shrink-0 mt-0.5 ${
+                className={`h-7 w-7 shrink-0 mt-0.5 ${
                   activeStep === 'doctors' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-sm font-extrabold">2. Find Care Now</div>
+                <div className="text-base font-extrabold">{copy.dept2Title}</div>
                 <div
-                  className={`text-xs mt-0.5 ${
-                    activeStep === 'doctors' ? 'text-teal-100' : 'text-slate-500'
+                  className={`text-xs sm:text-sm mt-1 leading-relaxed ${
+                    activeStep === 'doctors' ? 'text-teal-100' : 'text-slate-600'
                   }`}
                 >
-                  Any Doctor, Dental, Lab, X-Ray or Medicine
+                  {copy.dept2Sub}
                 </div>
               </div>
             </button>
@@ -236,25 +312,25 @@ export function App() {
             <button
               type="button"
               onClick={() => jumpToStep('tools')}
-              className={`flex items-start gap-3.5 rounded-2xl p-4 text-left transition ${
+              className={`flex items-start gap-4 rounded-3xl p-6 text-left transition ${
                 activeStep === 'tools'
-                  ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
-                  : 'border border-slate-200 bg-white text-slate-900 hover:border-teal-600'
+                  ? 'bg-teal-700 text-white shadow-xl shadow-teal-700/20'
+                  : 'border border-slate-200 bg-white text-slate-900 shadow-xs hover:border-teal-600'
               }`}
             >
               <ClipboardList
-                className={`h-6 w-6 shrink-0 mt-0.5 ${
+                className={`h-7 w-7 shrink-0 mt-0.5 ${
                   activeStep === 'tools' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-sm font-extrabold">3. My Health Tools</div>
+                <div className="text-base font-extrabold">{copy.dept3Title}</div>
                 <div
-                  className={`text-xs mt-0.5 ${
-                    activeStep === 'tools' ? 'text-teal-100' : 'text-slate-500'
+                  className={`text-xs sm:text-sm mt-1 leading-relaxed ${
+                    activeStep === 'tools' ? 'text-teal-100' : 'text-slate-600'
                   }`}
                 >
-                  Medicine Reminder, Rx Upload &amp; 108 GPS
+                  {copy.dept3Sub}
                 </div>
               </div>
             </button>
@@ -262,25 +338,25 @@ export function App() {
             <button
               type="button"
               onClick={() => jumpToStep('store')}
-              className={`flex items-start gap-3.5 rounded-2xl p-4 text-left transition ${
+              className={`flex items-start gap-4 rounded-3xl p-6 text-left transition ${
                 activeStep === 'store'
-                  ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
-                  : 'border border-slate-200 bg-white text-slate-900 hover:border-teal-600'
+                  ? 'bg-teal-700 text-white shadow-xl shadow-teal-700/20'
+                  : 'border border-slate-200 bg-white text-slate-900 shadow-xs hover:border-teal-600'
               }`}
             >
               <ShoppingBag
-                className={`h-6 w-6 shrink-0 mt-0.5 ${
+                className={`h-7 w-7 shrink-0 mt-0.5 ${
                   activeStep === 'store' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-sm font-extrabold">{copy.dept4Title}</div>
+                <div className="text-base font-extrabold">{copy.dept4Title}</div>
                 <div
-                  className={`text-xs mt-0.5 ${
-                    activeStep === 'store' ? 'text-teal-100' : 'text-slate-500'
+                  className={`text-xs sm:text-sm mt-1 leading-relaxed ${
+                    activeStep === 'store' ? 'text-teal-100' : 'text-slate-600'
                   }`}
                 >
-                  BP/Sugar machines, Wheelchairs &amp; Aids
+                  {copy.dept4Sub}
                 </div>
               </div>
             </button>
@@ -331,8 +407,17 @@ export function App() {
         </div>
       </footer>
 
-      {/* Right-Center Live Global Search (Icon-only until clicked) */}
-      <div className="fixed right-4 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end">
+      {/* Right-Center: "May I Help You?" AI Button + Live Search Icon */}
+      <div className="fixed right-4 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end gap-3">
+        <button
+          type="button"
+          onClick={() => setHelpOpen(true)}
+          className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-4 py-2.5 text-xs font-extrabold text-white shadow-xl hover:bg-teal-800 active:scale-95 transition"
+        >
+          <MessageCircleHeart className="h-4 w-4" aria-hidden="true" />
+          <span>May I Help You?</span>
+        </button>
+
         {!searchFocused ? (
           <button
             type="button"
@@ -412,6 +497,86 @@ export function App() {
           </div>
         )}
       </div>
+
+      {/* "May I Help You?" Smart Assistant Modal */}
+      {helpOpen && (
+        <div
+          role="dialog"
+          aria-label="May I Help You Smart Assistant"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <MessageCircleHeart className="h-5 w-5 text-teal-700" aria-hidden="true" />
+                <span className="text-base font-extrabold text-slate-900">May I Help You?</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHelpOpen(false)}
+                aria-label="Close assistant"
+                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-64 overflow-y-auto space-y-2.5 pr-1">
+              {helpMsgs.map((m, idx) => (
+                <div
+                  key={idx}
+                  className={`rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm ${
+                    m.sender === 'user'
+                      ? 'ml-8 bg-teal-700 text-white'
+                      : 'mr-4 bg-slate-100 text-slate-800 space-y-2'
+                  }`}
+                >
+                  <p>{m.text}</p>
+                  {m.actionLabel && (
+                    m.url ? (
+                      <a
+                        href={m.url}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+                      >
+                        {m.actionLabel}
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (m.step) jumpToStep(m.step);
+                          setHelpOpen(false);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800"
+                      >
+                        {m.actionLabel}
+                      </button>
+                    )
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <form onSubmit={handleHelpSubmit} className="flex gap-2 pt-1">
+              <input
+                type="text"
+                autoFocus
+                value={helpInput}
+                onChange={(e) => setHelpInput(e.target.value)}
+                placeholder="Type what you need..."
+                className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+              />
+              <button
+                type="submit"
+                aria-label="Send question"
+                className="inline-flex items-center justify-center rounded-xl bg-teal-700 px-4 py-2.5 text-white hover:bg-teal-800"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
