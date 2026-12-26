@@ -15,7 +15,6 @@ import {
   FlaskConical,
   Pill,
   Droplets,
-  ExternalLink,
   HeartHandshake,
   Activity,
   FolderHeart,
@@ -167,8 +166,8 @@ export function App() {
         if (i >= fullText.length) {
           window.clearInterval(typeInterval);
         }
-      }, 22);
-    }, 650);
+      }, 30);
+    }, 5000);
   };
 
   const searchResults = searchQuery.trim()
@@ -712,25 +711,25 @@ export function App() {
               )}
             </div>
 
-            {/* Cross-Marketing Ecosystem Quick Links */}
+            {/* Quick Medical Help Chips */}
             <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2.5">
               {[
-                { name: 'AI Is Everywhere', url: 'https://aiiseverywhere.com' },
-                { name: 'PromptLagao', url: 'https://promptlagao.com' },
-                { name: 'ShopToScreen', url: 'https://shoptoscreen.com' },
-                { name: 'TrustGhar', url: 'https://trustghar.com' },
-                { name: 'BhawayBhalla', url: 'https://bhawaybhalla.com' },
-              ].map((site) => (
-                <a
-                  key={site.name}
-                  href={site.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:border-teal-700 hover:text-teal-800"
+                { label: 'Find a Doctor', step: 'doctors' as const },
+                { label: 'Speak & Read AI', step: 'speak' as const },
+                { label: 'Medicine Reminder', step: 'tools' as const },
+                { label: 'Medical Machines', step: 'store' as const },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => {
+                    jumpToStep(chip.step);
+                    setHelpOpen(false);
+                  }}
+                  className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50/70 px-2.5 py-1 text-[11px] font-bold text-teal-800 hover:bg-teal-700 hover:text-white transition"
                 >
-                  <span>{site.name}</span>
-                  <ExternalLink className="h-2.5 w-2.5" />
-                </a>
+                  {chip.label}
+                </button>
               ))}
             </div>
 
