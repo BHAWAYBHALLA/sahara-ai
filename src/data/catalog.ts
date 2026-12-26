@@ -6,6 +6,7 @@ export interface VoiceLanguageOption {
   label: string;
   group: 'India' | 'Global';
   phrases: {
+    hello?: string;
     water: string;
     slowly: string;
     ramp: string;
@@ -23,6 +24,7 @@ export const VOICE_LANGUAGES: VoiceLanguageOption[] = [
     label: 'English (Global)',
     group: 'Global',
     phrases: {
+      hello: 'Hello! Nice to meet you.',
       water: 'Excuse me, could you please help me with a glass of water?',
       slowly: 'I use an assistive communicator. Please speak slowly and clearly.',
       ramp: 'Could you guide me to the nearest wheelchair ramp or elevator?',
@@ -38,6 +40,7 @@ export const VOICE_LANGUAGES: VoiceLanguageOption[] = [
     label: 'English (India)',
     group: 'India',
     phrases: {
+      hello: 'Hello! How can we talk?',
       water: 'Excuse me, could you please help me with a glass of water?',
       slowly: 'Please speak slowly and clearly.',
       ramp: 'Could you show me the nearest lift or ramp?',
@@ -53,6 +56,7 @@ export const VOICE_LANGUAGES: VoiceLanguageOption[] = [
     label: 'हिन्दी (Hindi)',
     group: 'India',
     phrases: {
+      hello: 'नमस्ते! आपसे मिलकर अच्छा लगा।',
       water: 'कृपया क्या आप मुझे थोड़ा पानी दे सकते हैं?',
       slowly: 'कृपया धीरे और साफ़ बोलें।',
       ramp: 'कृपया मुझे नज़दीकी लिफ्ट या रैंप का रास्ता बताएं।',
@@ -68,6 +72,7 @@ export const VOICE_LANGUAGES: VoiceLanguageOption[] = [
     label: 'ગુજરાતી (Gujarati)',
     group: 'India',
     phrases: {
+      hello: 'નમસ્તે! કેમ છો?',
       water: 'મહેરબાની કરીને મને થોડું પાણી આપશો?',
       slowly: 'મહેરબાની કરીને ધીમે અને સ્પષ્ટ બોલો.',
       ramp: 'નજીકની લિફ્ટ અથવા રેમ્પ ક્યાં છે?',
@@ -83,6 +88,7 @@ export const VOICE_LANGUAGES: VoiceLanguageOption[] = [
     label: 'मराठी (Marathi)',
     group: 'India',
     phrases: {
+      hello: 'नमस्कार! कसे आहात?',
       water: 'कृपया मला थोडे पाणी मिळेल का?',
       slowly: 'कृपया हळू आणि स्पष्ट बोला.',
       ramp: 'जवळची लिफ्ट किंवा रॅम्प कुठे आहे?',
@@ -98,6 +104,7 @@ export const VOICE_LANGUAGES: VoiceLanguageOption[] = [
     label: 'ਪੰਜਾਬੀ (Punjabi)',
     group: 'India',
     phrases: {
+      hello: 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?',
       water: 'ਕਿਰਪਾ ਕਰਕੇ ਮੈਨੂੰ ਥੋੜ੍ਹਾ ਪਾਣੀ ਦੇ ਸਕਦੇ ਹੋ?',
       slowly: 'ਕਿਰਪਾ ਕਰਕੇ ਹੌਲੀ ਅਤੇ ਸਾਫ਼ ਬੋਲੋ।',
       ramp: 'ਨੇੜੇ ਦੀ ਲਿਫਟ ਜਾਂ ਰੈਂਪ ਕਿੱਥੇ ਹੈ?',
@@ -203,6 +210,7 @@ export const VOICE_LANGUAGES: VoiceLanguageOption[] = [
     label: 'Español (Spanish)',
     group: 'Global',
     phrases: {
+      hello: '¡Hola! Mucho gusto.',
       water: 'Disculpe, ¿podría ayudarme con un vaso de agua?',
       slowly: 'Por favor hable despacio y con claridad.',
       ramp: '¿Dónde está el ascensor o la rampa más cercana?',
@@ -248,6 +256,7 @@ export const VOICE_LANGUAGES: VoiceLanguageOption[] = [
     label: 'العربية (Arabic)',
     group: 'Global',
     phrases: {
+      hello: 'مرحباً! كيف حالك؟',
       water: 'من فضلك، هل يمكنك مساعدتي بكوب من الماء؟',
       slowly: 'يرجى التحدث ببطء ووضوح.',
       ramp: 'أين أقرب مصعد أو منحدر؟',

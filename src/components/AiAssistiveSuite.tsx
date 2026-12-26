@@ -57,6 +57,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const voiceModeRef = useRef<'write' | 'speak' | 'both'>('both');
   const [detectedZone, setDetectedZone] = useState<string>('Tap Write, Speak, or Both to open camera');
   const [holdProgress, setHoldProgress] = useState<number>(0);
+  const [speechProcessing, setSpeechProcessing] = useState<boolean>(false);
   const [bodySignals, setBodySignals] = useState<{
     hand: string;
     eyes: string;
@@ -70,19 +71,13 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const recognizerRef = useRef<GestureRecognizer | null>(null);
   const faceLandmarkerRef = useRef<FaceLandmarker | null>(null);
   const camPausedRef = useRef<boolean>(false);
+  const voiceRecRef = useRef<any>(null);
   const heldGestureRef = useRef<{ name: string; since: number; fired: boolean }>({
     name: '',
     since: 0,
     fired: false,
   });
   const eyeClosedSinceRef = useRef<{ since: number; fired: boolean }>({ since: 0, fired: false });
-  const mouthShapeRef = useRef<{ shape: string; since: number; fired: boolean }>({
-    shape: '',
-    since: 0,
-    fired: false,
-  });
-  const noseHistoryRef = useRef<{ x: number; y: number; t: number }[]>([]);
-  const lastHeadTriggerRef = useRef<number>(0);
 
   // Live Captions (SpeechRecognition)
   const [listening, setListening] = useState(false);
@@ -206,12 +201,13 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const getGesturePhraseMap = (): Record<string, { label: string; text: string }> => {
     const p = getActivePhrases();
     return {
-      Pointing_Up: { label: '1 Finger Up', text: p.water },
-      Victory: { label: '2 Fingers (Peace)', text: p.thanks },
-      Open_Palm: { label: 'Open Hand (5 Fingers)', text: p.slowly },
-      Closed_Fist: { label: 'Closed Fist', text: p.medical },
-      ILoveYou: { label: '3 Fingers / Ramp', text: p.ramp },
-      Thumb_Up: { label: 'Thumbs Up', text: p.yes },
+      Open_Palm: { label: 'Open Hand / Wave (Hello)', text: p.hello || 'Hello!' },
+      Pointing_Up: { label: '1 Finger Up (Water)', text: p.water },
+      Victory: { label: '2 Fingers (Thanks)', text: p.thanks },
+      Closed_Fist: { label: 'Closed Fist (Medical)', text: p.medical },
+      ILoveYou: { label: '3 Fingers (Ramp/Lift)', text: p.ramp },
+      Thumb_Up: { label: 'Thumbs Up (Yes)', text: p.yes },
+      Thumb_Down: { label: 'Thumbs Down (No)', text: p.no },
     };
   };
 
@@ -296,7 +292,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           }
           ctx.restore();
 
-          // 1. Hand Gesture Check (0.8s hold, no parrot repeat)
+          // 1. Hand Gesture Check (1.0s intentional hold, no parrot repeat)
           const topGesture = results.gestures?.[0]?.[0];
           const gestureName = topGesture?.categoryName || '';
           const score = topGesture?.score || 0;
@@ -304,7 +300,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
           let handLabel = results.landmarks?.length ? 'Hand seen' : '—';
 
-          if (mapped && score >= 0.55) {
+          if (mapped && score >= 0.6) {
             handLabel = mapped.label;
             const now = Date.now();
             if (heldGestureRef.current.name !== gestureName) {
@@ -313,10 +309,10 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               setDetectedZone(`Holding: ${mapped.label}...`);
             } else {
               const elapsed = now - heldGestureRef.current.since;
-              const pct = Math.min(100, Math.round((elapsed / 800) * 100));
+              const pct = Math.min(100, Math.round((elapsed / 1000) * 100));
               setHoldProgress(pct);
 
-              if (elapsed >= 800 && !heldGestureRef.current.fired) {
+              if (elapsed >= 1000 && !heldGestureRef.current.fired) {
                 heldGestureRef.current.fired = true;
                 setDetectedZone(`Hand Sign: ${mapped.label}`);
                 emitByMode(mapped.text);
@@ -327,7 +323,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             setHoldProgress(0);
           }
 
-          // 2. Face, Eyes, Mouth & Head Nod/Shake Check
+          // 2. Face: Eye-Hold (1.2s) & Live Mouth Activity % (no false Smile/Head-Nod spam while speaking!)
           let eyeStatus = 'Open';
           let mouthPct = 0;
 
@@ -339,83 +335,24 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             const blinkL = getScore('eyeBlinkLeft');
             const blinkR = getScore('eyeBlinkRight');
             const jawOpen = getScore('jawOpen');
-            const pucker = getScore('mouthPucker');
-            const smile = (getScore('mouthSmileLeft') + getScore('mouthSmileRight')) / 2;
             mouthPct = Math.min(100, Math.round(jawOpen * 160));
 
             const now = Date.now();
-            if (blinkL > 0.58 && blinkR > 0.58) {
-              eyeStatus = 'Eyes Closed / Hold';
+            if (blinkL > 0.65 && blinkR > 0.65) {
+              eyeStatus = 'Eyes Closed...';
               if (eyeClosedSinceRef.current.since === 0) {
                 eyeClosedSinceRef.current = { since: now, fired: false };
               } else if (
-                now - eyeClosedSinceRef.current.since >= 900 &&
+                now - eyeClosedSinceRef.current.since >= 1200 &&
                 !eyeClosedSinceRef.current.fired
               ) {
                 eyeClosedSinceRef.current.fired = true;
-                eyeStatus = 'Eye-Blink Signal!';
+                eyeStatus = 'Eye-Hold Signal!';
                 setDetectedZone('Eye-Hold Signal -> Need Help');
                 emitByMode(QUICK_PHRASE_EYE_HELP());
               }
             } else {
               eyeClosedSinceRef.current = { since: 0, fired: false };
-            }
-
-            // Silent Mouth-Shape Recognition (when voice cannot come out)
-            const p = getActivePhrases();
-            let mouthShape = '';
-            let mouthText = '';
-            if (jawOpen > 0.42) {
-              mouthShape = 'Wide Open ("Aaa")';
-              mouthText = p.medical;
-            } else if (pucker > 0.55 && jawOpen < 0.25) {
-              mouthShape = 'Round ("Ooo")';
-              mouthText = p.water;
-            } else if (smile > 0.55) {
-              mouthShape = 'Smile';
-              mouthText = p.thanks;
-            }
-
-            if (mouthShape && !mapped) {
-              if (mouthShapeRef.current.shape !== mouthShape) {
-                mouthShapeRef.current = { shape: mouthShape, since: now, fired: false };
-              } else if (
-                now - mouthShapeRef.current.since >= 1000 &&
-                !mouthShapeRef.current.fired
-              ) {
-                mouthShapeRef.current.fired = true;
-                setDetectedZone(`Mouth Shape: ${mouthShape}`);
-                emitByMode(mouthText);
-              }
-            } else {
-              mouthShapeRef.current = { shape: '', since: 0, fired: false };
-            }
-          }
-
-          // Head Nod (Yes) / Shake (No) via Nose Landmark #1
-          const nose = faceResults?.faceLandmarks?.[0]?.[1];
-          if (nose) {
-            const now = Date.now();
-            noseHistoryRef.current.push({ x: nose.x, y: nose.y, t: now });
-            noseHistoryRef.current = noseHistoryRef.current.filter((p) => now - p.t < 900);
-
-            if (now - lastHeadTriggerRef.current > 2800 && noseHistoryRef.current.length >= 8) {
-              const xs = noseHistoryRef.current.map((p) => p.x);
-              const ys = noseHistoryRef.current.map((p) => p.y);
-              const dx = Math.max(...xs) - Math.min(...xs);
-              const dy = Math.max(...ys) - Math.min(...ys);
-
-              if (dy > 0.055 && dy > dx * 1.6) {
-                lastHeadTriggerRef.current = now;
-                noseHistoryRef.current = [];
-                setDetectedZone('Head Nod -> Yes');
-                emitByMode(getActivePhrases().yes);
-              } else if (dx > 0.065 && dx > dy * 1.6) {
-                lastHeadTriggerRef.current = now;
-                noseHistoryRef.current = [];
-                setDetectedZone('Head Shake -> No');
-                emitByMode(getActivePhrases().no);
-              }
             }
           }
 
@@ -430,6 +367,62 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
   const QUICK_PHRASE_EYE_HELP = () => getActivePhrases().attention;
 
+  const startLiveSpeechListener = () => {
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) return;
+    try {
+      voiceRecRef.current?.stop();
+    } catch {
+      // ignore
+    }
+    const rec = new SpeechRec();
+    rec.lang = voiceLangRef.current;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = (event: any) => {
+      if (camPausedRef.current) return;
+      const lastRes = event.results[event.results.length - 1];
+      const spoken = (lastRes?.[0]?.transcript || '').trim();
+      if (!spoken) return;
+      const formatted = spoken.charAt(0).toUpperCase() + spoken.slice(1);
+
+      if (!lastRes.isFinal) {
+        setSpeechProcessing(true);
+        setDetectedZone(`Listening: "${formatted}..."`);
+        return;
+      }
+
+      setSpeechProcessing(false);
+      setDetectedZone(`Understood: "${formatted}"`);
+      const mode = voiceModeRef.current;
+      if (mode === 'write' || mode === 'both') {
+        setMessage(formatted);
+      }
+      if (mode === 'speak' || mode === 'both') {
+        speakText(formatted);
+      }
+    };
+    rec.onerror = () => {
+      setSpeechProcessing(false);
+    };
+    rec.onend = () => {
+      setSpeechProcessing(false);
+      if (streamRef.current && !camPausedRef.current) {
+        try {
+          rec.start();
+        } catch {
+          // ignore
+        }
+      }
+    };
+    try {
+      rec.start();
+      voiceRecRef.current = rec;
+    } catch {
+      // ignore
+    }
+  };
+
   const openCameraInMode = async (mode: 'write' | 'speak' | 'both') => {
     setVoiceMode(mode);
     voiceModeRef.current = mode;
@@ -438,14 +431,14 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     if (camActive) {
       camPausedRef.current = false;
       setCamPaused(false);
-      setDetectedZone(`Mode: ${mode === 'write' ? 'Write Now' : mode === 'speak' ? 'Speak Now' : 'Both'} — Show hand sign`);
+      setDetectedZone(`Mode: ${mode === 'write' ? 'Write Now' : mode === 'speak' ? 'Speak Now' : 'Both'} — Speak or show hand sign`);
       return;
     }
 
     if (camLoading) return;
     setCamError(null);
     setCamLoading(true);
-    setDetectedZone('Opening Camera & AI...');
+    setDetectedZone('Opening Camera & Voice AI...');
     try {
       if (!recognizerRef.current || !faceLandmarkerRef.current) {
         const vision = await FilesetResolver.forVisionTasks(
@@ -488,16 +481,23 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       camPausedRef.current = false;
       setCamPaused(false);
       setCamActive(true);
-      setDetectedZone('Show your hand sign in camera...');
+      setDetectedZone('Listening & Watching — Speak or show hand sign');
       startTrackingLoop();
+      startLiveSpeechListener();
     } catch {
-      setCamError('Please allow camera permission so Sahara AI can see your hand signs.');
+      setCamError('Please allow camera permission so Sahara AI can see your hand signs & face.');
     } finally {
       setCamLoading(false);
     }
   };
 
   const stopCamera = () => {
+    try {
+      voiceRecRef.current?.stop();
+    } catch {
+      // ignore
+    }
+    voiceRecRef.current = null;
     if (animRef.current) {
       cancelAnimationFrame(animRef.current);
       animRef.current = null;
@@ -919,6 +919,17 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
             {camActive && (
               <div className="space-y-2 text-xs">
+                {speechProcessing && (
+                  <div className="rounded-xl border border-teal-300 bg-teal-50 p-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between text-teal-900 font-bold">
+                      <span>Understanding what you said...</span>
+                      <span>Processing</span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-teal-200 overflow-hidden">
+                      <div className="h-full w-2/3 rounded-full bg-teal-700 animate-pulse" />
+                    </div>
+                  </div>
+                )}
                 <div className="flex items-center justify-between text-teal-800 font-bold">
                   <span>{detectedZone}</span>
                   <span>Hold: {holdProgress}%</span>
@@ -944,7 +955,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-snug pt-0.5">
-                  <strong>Quick Signs:</strong> 1 Finger / "Ooo" = Water • Fist / Wide "Aaa" = Help • Smile / 2 Fingers = Thanks • Nod = Yes • Shake = No • Hold Eyes 1s = Attention
+                  <strong>Common-Sense Signs (Hold 1s):</strong> Open Hand / Wave = Hello • Thumbs Up = Yes • Thumbs Down = No • 1 Finger = Water • 2 Fingers = Thanks • Fist = Medical • Hold Eyes 1.2s = Help
                 </p>
               </div>
             )}
