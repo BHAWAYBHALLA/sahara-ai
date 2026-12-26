@@ -68,9 +68,107 @@ export const MedicalPreloader: React.FC = () => {
         </div>
       )}
 
-      {/* Floating Animated Ambulance Van + SOS (bottom-center) */}
+      {/* 1. Moving 3D-Styled Ambulance Van driving Left-to-Right at bottom (zero white card background) */}
       {!loading && (
-        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2">
+        <div className="fixed bottom-1.5 left-0 right-0 z-40 pointer-events-none overflow-hidden h-20 flex items-end">
+          <a
+            href="tel:108"
+            title="Tap to Call 108 Ambulance"
+            aria-label="Call 108 Ambulance"
+            className="pointer-events-auto inline-block ambulance-cruise drop-shadow-[0_10px_14px_rgba(15,23,42,0.28)]"
+          >
+            <svg
+              viewBox="0 0 180 86"
+              className="h-16 w-36 sm:h-20 sm:w-44 ambulance-drive"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="vanBody" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ffffff" />
+                  <stop offset="72%" stopColor="#f1f5f9" />
+                  <stop offset="100%" stopColor="#cbd5e1" />
+                </linearGradient>
+                <linearGradient id="vanRoof" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#e2e8f0" />
+                  <stop offset="100%" stopColor="#ffffff" />
+                </linearGradient>
+                <linearGradient id="cabGlass" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#99f6e4" />
+                  <stop offset="100%" stopColor="#0f766e" />
+                </linearGradient>
+              </defs>
+
+              {/* Ground 3D Shadow */}
+              <ellipse cx="90" cy="80" rx="76" ry="5" fill="rgba(15,23,42,0.22)" />
+
+              {/* Headlight Beam */}
+              <polygon points="166,54 180,48 180,64" fill="rgba(253,224,71,0.45)" />
+
+              {/* 3D Roof Bevel */}
+              <path d="M18 16 L28 11 H112 L106 16 Z" fill="url(#vanRoof)" stroke="#94a3b8" strokeWidth="1" />
+
+              {/* Siren Beacon (Red/Blue 3D Lightbar) */}
+              <rect x="82" y="6" width="12" height="6" rx="2.5" fill="#e11d48" className="animate-pulse" />
+              <rect x="94" y="6" width="10" height="6" rx="2.5" fill="#0284c7" className="animate-pulse" />
+
+              {/* Main 3D Van Body */}
+              <path
+                d="M12 20 C12 17 14.5 15 17.5 15 H110 L134 31 H158 C163 31 166 35 166 40 V63 C166 66 164 68 161 68 H16 C13.5 68 12 66 12 63 Z"
+                fill="url(#vanBody)"
+                stroke="#334155"
+                strokeWidth="2.2"
+              />
+
+              {/* Red Emergency Stripe */}
+              <rect x="13" y="42" width="108" height="13" fill="#e11d48" />
+              <text
+                x="67"
+                y="51"
+                textAnchor="middle"
+                fill="#ffffff"
+                fontSize="8.8"
+                fontWeight="900"
+                letterSpacing="0.8"
+                fontFamily="sans-serif"
+              >
+                AMBULANCE 108
+              </text>
+
+              {/* Medical Cross Emblem */}
+              <rect x="24" y="21" width="14" height="14" rx="3" fill="#f0fdfa" stroke="#0f766e" strokeWidth="1.2" />
+              <path d="M29.5 23.5 H32.5 V26.5 H35.5 V29.5 H32.5 V32.5 H29.5 V29.5 H26.5 V26.5 H29.5 Z" fill="#e11d48" />
+
+              {/* 3D Cab Windshield & Side Mirror */}
+              <path d="M114 19 H129 L144 33 H114 Z" fill="url(#cabGlass)" stroke="#1e293b" strokeWidth="1.8" />
+              <rect x="132" y="34" width="5" height="9" rx="1.5" fill="#1e293b" />
+
+              {/* Bumper & Headlight */}
+              <rect x="159" y="48" width="6" height="8" rx="2" fill="#fde047" stroke="#ca8a04" strokeWidth="1" />
+              <rect x="10" y="62" width="158" height="6" rx="3" fill="#334155" />
+
+              {/* Rear 3D Spinning Wheel */}
+              <g style={{ transformOrigin: '44px 68px' }} className="animate-spin">
+                <circle cx="44" cy="68" r="12" fill="#0f172a" stroke="#475569" strokeWidth="2" />
+                <circle cx="44" cy="68" r="5.5" fill="#cbd5e1" />
+                <line x1="44" y1="57" x2="44" y2="79" stroke="#64748b" strokeWidth="1.8" />
+                <line x1="33" y1="68" x2="55" y2="68" stroke="#64748b" strokeWidth="1.8" />
+              </g>
+
+              {/* Front 3D Spinning Wheel */}
+              <g style={{ transformOrigin: '134px 68px' }} className="animate-spin">
+                <circle cx="134" cy="68" r="12" fill="#0f172a" stroke="#475569" strokeWidth="2" />
+                <circle cx="134" cy="68" r="5.5" fill="#cbd5e1" />
+                <line x1="134" y1="57" x2="134" y2="79" stroke="#64748b" strokeWidth="1.8" />
+                <line x1="123" y1="68" x2="145" y2="68" stroke="#64748b" strokeWidth="1.8" />
+              </g>
+            </svg>
+          </a>
+        </div>
+      )}
+
+      {/* 2. Floating Red SOS Button (bottom-right corner) */}
+      {!loading && (
+        <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2.5">
           {sosOpen && (
             <div
               role="dialog"
@@ -79,7 +177,7 @@ export const MedicalPreloader: React.FC = () => {
             >
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <span className="text-xs font-extrabold uppercase tracking-wide text-rose-700">
-                  Emergency Ambulance &amp; SOS
+                  Emergency SOS Help
                 </span>
                 <button
                   type="button"
@@ -91,17 +189,17 @@ export const MedicalPreloader: React.FC = () => {
                 </button>
               </div>
               <a
-                href="tel:108"
+                href="tel:112"
                 className="flex w-full items-center justify-between rounded-xl bg-rose-600 px-3.5 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700"
               >
-                <span>Call 108 (Ambulance)</span>
+                <span>Call 112 (Emergency)</span>
                 <PhoneCall className="h-4 w-4" />
               </a>
               <a
-                href="tel:112"
+                href="tel:108"
                 className="flex w-full items-center justify-between rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-extrabold text-rose-800 hover:bg-rose-100"
               >
-                <span>Call 112 (Emergency SOS)</span>
+                <span>Call 108 (Ambulance)</span>
                 <PhoneCall className="h-4 w-4" />
               </a>
               <a
@@ -118,57 +216,11 @@ export const MedicalPreloader: React.FC = () => {
           <button
             type="button"
             onClick={triggerSosBeep}
-            aria-label="Floating Ambulance 108 & SOS"
-            className="group flex items-center gap-2.5 rounded-full border-2 border-rose-200 bg-white/95 px-4 py-2 shadow-xl backdrop-blur-md hover:border-rose-500 active:scale-95 transition"
+            aria-label="Emergency SOS"
+            className="flex items-center gap-2 rounded-full bg-rose-600 px-5 py-3.5 text-sm font-black tracking-wide text-white shadow-xl shadow-rose-600/35 ring-4 ring-white hover:bg-rose-700 active:scale-95 transition"
           >
-            {/* Moving Ambulance Van SVG with spinning wheels */}
-            <svg
-              viewBox="0 0 92 42"
-              className="h-8 w-16 ambulance-drive"
-              aria-hidden="true"
-            >
-              {/* Siren Beacon */}
-              <rect x="44" y="2" width="10" height="5" rx="2" fill="#e11d48" className="animate-pulse" />
-              {/* Van Body */}
-              <path
-                d="M6 10 C6 7.5 8 6 10.5 6 H56 L70 15 H82 C84.5 15 86 17 86 19.5 V30 C86 31.5 84.8 32.5 83.2 32.5 H8 C6.8 32.5 6 31.5 6 30 Z"
-                fill="#ffffff"
-                stroke="#0f766e"
-                strokeWidth="2.4"
-              />
-              {/* Red Stripe & AMBULANCE label */}
-              <rect x="7" y="18" width="52" height="9" fill="#e11d48" />
-              <text
-                x="33"
-                y="24.5"
-                textAnchor="middle"
-                fill="#ffffff"
-                fontSize="6.4"
-                fontWeight="900"
-                fontFamily="sans-serif"
-              >
-                AMBULANCE
-              </text>
-              {/* Windshield */}
-              <path d="M58 9 H67 L75 16 H58 Z" fill="#ccfbf1" stroke="#0f766e" strokeWidth="1.5" />
-              {/* Spinning Rear Wheel */}
-              <g style={{ transformOrigin: '24px 33px' }} className="animate-spin">
-                <circle cx="24" cy="33" r="6.5" fill="#1e293b" />
-                <circle cx="24" cy="33" r="2.6" fill="#e2e8f0" />
-                <line x1="24" y1="27" x2="24" y2="39" stroke="#94a3b8" strokeWidth="1.2" />
-              </g>
-              {/* Spinning Front Wheel */}
-              <g style={{ transformOrigin: '70px 33px' }} className="animate-spin">
-                <circle cx="70" cy="33" r="6.5" fill="#1e293b" />
-                <circle cx="70" cy="33" r="2.6" fill="#e2e8f0" />
-                <line x1="70" y1="27" x2="70" y2="39" stroke="#94a3b8" strokeWidth="1.2" />
-              </g>
-            </svg>
-
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1 text-xs font-black tracking-wide text-white">
-              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>SOS 108</span>
-            </span>
+            <AlertTriangle className="h-5 w-5 animate-pulse" aria-hidden="true" />
+            <span>SOS</span>
           </button>
         </div>
       )}

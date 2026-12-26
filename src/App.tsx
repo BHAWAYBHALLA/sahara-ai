@@ -331,71 +331,83 @@ export function App() {
         </div>
       </footer>
 
-      {/* Right-Center Live Global Search Bar */}
-      <div className="fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end">
-        <div
-          className={`flex items-center gap-2 rounded-full border-2 bg-white/95 px-3 py-2 shadow-xl backdrop-blur-md transition-all ${
-            searchFocused || searchQuery
-              ? 'w-64 sm:w-80 border-teal-700'
-              : 'w-40 sm:w-48 border-slate-300 hover:border-teal-600'
-          }`}
-        >
-          <Search className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
-          <input
-            type="search"
-            value={searchQuery}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => window.setTimeout(() => setSearchFocused(false), 180)}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search anything..."
-            aria-label="Live search across Sahara AI"
-            className="w-full bg-transparent text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
-              className="rounded-full p-0.5 text-slate-400 hover:text-slate-700"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+      {/* Right-Center Live Global Search (Icon-only until clicked) */}
+      <div className="fixed right-4 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end">
+        {!searchFocused ? (
+          <button
+            type="button"
+            onClick={() => setSearchFocused(true)}
+            aria-label="Open search"
+            title="Search anything on Sahara AI"
+            className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-teal-700 bg-white text-teal-700 shadow-xl hover:bg-teal-700 hover:text-white active:scale-95 transition"
+          >
+            <Search className="h-5 w-5" aria-hidden="true" />
+          </button>
+        ) : (
+          <div className="flex flex-col items-end">
+            <div className="flex w-72 sm:w-80 items-center gap-2 rounded-full border-2 border-teal-700 bg-white px-4 py-2.5 shadow-2xl">
+              <Search className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
+              <input
+                type="search"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search anything..."
+                aria-label="Live search across Sahara AI"
+                className="w-full bg-transparent text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSearchFocused(false);
+                }}
+                aria-label="Close search"
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-        {(searchFocused || searchQuery) && searchResults.length > 0 && (
-          <div className="mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl space-y-1">
-            {searchResults.map((item) =>
-              item.url ? (
-                <a
-                  key={item.title}
-                  href={item.url}
-                  target={item.url.startsWith('http') ? '_blank' : undefined}
-                  rel={item.url.startsWith('http') ? 'noopener noreferrer' : undefined}
-                  onClick={() => setSearchQuery('')}
-                  className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-teal-900"
-                >
-                  <span className="truncate">{item.title}</span>
-                  <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
-                    {item.tag}
-                  </span>
-                </a>
-              ) : (
-                <button
-                  key={item.title}
-                  type="button"
-                  onClick={() => {
-                    if (item.step) jumpToStep(item.step, item.toolTab);
-                    setSearchQuery('');
-                  }}
-                  className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-teal-900"
-                >
-                  <span className="truncate">{item.title}</span>
-                  <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
-                    {item.tag}
-                  </span>
-                </button>
-              )
+            {searchResults.length > 0 && (
+              <div className="mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl space-y-1">
+                {searchResults.map((item) =>
+                  item.url ? (
+                    <a
+                      key={item.title}
+                      href={item.url}
+                      target={item.url.startsWith('http') ? '_blank' : undefined}
+                      rel={item.url.startsWith('http') ? 'noopener noreferrer' : undefined}
+                      onClick={() => {
+                        setSearchQuery('');
+                        setSearchFocused(false);
+                      }}
+                      className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-teal-900"
+                    >
+                      <span className="truncate">{item.title}</span>
+                      <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
+                        {item.tag}
+                      </span>
+                    </a>
+                  ) : (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onClick={() => {
+                        if (item.step) jumpToStep(item.step, item.toolTab);
+                        setSearchQuery('');
+                        setSearchFocused(false);
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-teal-900"
+                    >
+                      <span className="truncate">{item.title}</span>
+                      <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800">
+                        {item.tag}
+                      </span>
+                    </button>
+                  )
+                )}
+              </div>
             )}
           </div>
         )}
