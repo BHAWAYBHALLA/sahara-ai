@@ -22,6 +22,7 @@ import {
 import { type LangCode, VOICE_LANGUAGES } from '../data/catalog';
 import { ASSISTIVE_SCENARIOS } from '../data/scenarios';
 import { classifyHandSign } from '../utils/signClassifier';
+import { classifyViseme } from '../utils/visemeClassifier';
 
 interface AiAssistiveSuiteProps {
   lang: LangCode;
@@ -432,23 +433,29 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               eyeClosedSinceRef.current = { since: 0, fired: false };
             }
 
-            // Instant Silent Mouth-Shape Recognition (0.3s hold, strict relax-reset so it never repeats)
+            // Viseme-based silent lip-shape recognition (M/B/P, F/V, O/U, A, E/I) — 350ms hold, 1-shot lock until relaxed
             const p = getActivePhrases();
-            const pucker = getScore('mouthPucker');
-            const smile = (getScore('mouthSmileLeft') + getScore('mouthSmileRight')) / 2;
+            const viseme = classifyViseme(getScore);
             let mShape = '';
             let mText = '';
-            if (jawOpen >= 0.36) {
-              mShape = 'Wide Open (Medical Help)';
+
+            if (viseme.code === 'AA' && jawOpen >= 0.34) {
+              mShape = viseme.label;
               mText = p.medical;
-            } else if (pucker >= 0.45 && jawOpen < 0.25) {
-              mShape = 'Round "Ooo" (Need Water)';
+            } else if (viseme.code === 'OU') {
+              mShape = viseme.label;
               mText = p.water;
-            } else if (smile >= 0.48 && jawOpen < 0.22) {
-              mShape = 'Smile (Thank You)';
+            } else if (viseme.code === 'FV') {
+              mShape = viseme.label;
+              mText = getDailyPhraseByKey('food');
+            } else if (viseme.code === 'MBP') {
+              mShape = viseme.label;
+              mText = p.slowly;
+            } else if (viseme.code === 'EI') {
+              mShape = viseme.label;
               mText = p.thanks;
-            } else if (jawOpen >= 0.22 && jawOpen < 0.36) {
-              mShape = 'Mouth Moving (Hi / Attention)';
+            } else if (viseme.code === 'AA') {
+              mShape = viseme.label;
               mText = p.hello || 'Hello!';
             }
 
@@ -462,15 +469,14 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 };
               } else if (
                 mouthStateRef.current.shape === mShape &&
-                now - mouthStateRef.current.since >= 300 &&
+                now - mouthStateRef.current.since >= 350 &&
                 !mouthStateRef.current.fired
               ) {
                 mouthStateRef.current.fired = true;
-                setDetectedZone(`Mouth: ${mShape}`);
+                setDetectedZone(`Viseme: ${mShape}`);
                 emitByMode(mText);
               }
-            } else if (jawOpen < 0.1 && pucker < 0.25 && smile < 0.25) {
-              // Only reset lock after mouth is genuinely closed/relaxed for 350ms
+            } else if (viseme.code === 'REST') {
               if (mouthStateRef.current.relaxedAt === 0) {
                 mouthStateRef.current.relaxedAt = now;
               } else if (now - mouthStateRef.current.relaxedAt >= 350) {
