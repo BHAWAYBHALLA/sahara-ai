@@ -1,4 +1,18 @@
-export type LangCode = 'en' | 'hi' | 'es' | 'ar';
+export type LangCode =
+  | 'en'
+  | 'hi'
+  | 'bn'
+  | 'mr'
+  | 'ta'
+  | 'te'
+  | 'gu'
+  | 'kn'
+  | 'ml'
+  | 'pa'
+  | 'es'
+  | 'fr'
+  | 'ar'
+  | 'de';
 export type CurrencyCode = 'USD' | 'INR' | 'EUR';
 
 export interface VoiceLanguageOption {
@@ -365,110 +379,252 @@ export const CURRENCY_RATES: Record<CurrencyCode, { symbol: string; rate: number
   EUR: { symbol: '€', rate: 0.92, label: 'EUR (€)' },
 };
 
-export const UI_COPY: Record<
-  LangCode,
-  {
-    langName: string;
-    dir: 'ltr' | 'rtl';
-    heroBadge: string;
-    heroTitle: string;
-    heroSubtitle: string;
-    ctaTools: string;
-    ctaStore: string;
-    trust1: string;
-    trust2: string;
-    trust3: string;
-    suiteTitle: string;
-    suiteSubtitle: string;
-    storeTitle: string;
-    storeSubtitle: string;
-    missionTitle: string;
-    missionBody: string;
-  }
-> = {
-  en: {
-    langName: 'English',
-    dir: 'ltr',
-    heroBadge: 'Global Accessibility Platform • saharaai.com',
-    heroTitle: 'AI & Assistive Hardware for Every Voice, Step, and Sense.',
-    heroSubtitle:
-      'Free browser-based AI tools for speech, live hearing captions, and daily mobility — paired with specialized global assistive devices like Electrolarynx & Smart Canes delivered anywhere.',
-    ctaTools: 'Launch Free AI Tools',
-    ctaStore: 'Explore Assistive Store',
-    trust1: '100% Free Core AI Tools',
-    trust2: 'Works Worldwide (Offline-Ready)',
-    trust3: 'Global Sourcing & Support',
-    suiteTitle: 'Interactive AI Assistive Suite',
-    suiteSubtitle: 'Try real browser-powered speech, live captions, and mobility/SOS support right now — no sign-up required.',
-    storeTitle: 'Global Assistive Instruments Store',
-    storeSubtitle: 'Hard-to-find medical and daily independence hardware curated from global manufacturers for India & worldwide delivery.',
-    missionTitle: 'Honest Support, Built for Real Independence',
-    missionBody:
-      'AI cannot medically cure lifelong conditions, but the right combination of intelligent software and specialized hardware removes everyday barriers in communication, hearing, stairs, and mobility.',
-  },
+export interface UiCopyEntry {
+  langName: string;
+  dir: 'ltr' | 'rtl';
+  headerTagline: string;
+  ambulanceBtn: string;
+  receptionBadge: string;
+  receptionTitle: string;
+  receptionSubtitle: string;
+  listenGuide: string;
+  dept1Title: string;
+  dept1Sub: string;
+  dept2Title: string;
+  dept2Sub: string;
+  dept3Title: string;
+  dept3Sub: string;
+  dept4Title: string;
+  dept4Sub: string;
+  storeTitle: string;
+  storeSubtitle: string;
+  footerDisclaimer: string;
+}
+
+const EN_BASE: UiCopyEntry = {
+  langName: 'English',
+  dir: 'ltr',
+  headerTagline: 'All-in-One Medical & Care Hub',
+  ambulanceBtn: '108 Ambulance',
+  receptionBadge: 'Patient Reception & Help Desk',
+  receptionTitle: 'Everything You Need — In One Simple Care Portal',
+  receptionSubtitle:
+    'Tap any department below: Speak without voice, read what doctors say, call 108 SOS, or order medical devices.',
+  listenGuide: 'Listen to Guide',
+  dept1Title: '1. OPD Speak Desk',
+  dept1Sub: 'Mouth, Signs & Mic',
+  dept2Title: '2. Doctor Captions',
+  dept2Sub: 'Read in big letters',
+  dept3Title: '3. Emergency Ward',
+  dept3Sub: '108 Call & SOS Alarm',
+  dept4Title: '4. Medical Store',
+  dept4Sub: 'Devices & Insurance',
+  storeTitle: 'Global Assistive Instruments Store',
+  storeSubtitle:
+    'Hard-to-find medical and daily independence hardware curated from global manufacturers for India & worldwide delivery.',
+  footerDisclaimer:
+    'Digital Medical & Accessibility Directory • Connects verified services; not a substitute for clinical diagnosis',
+};
+
+export const UI_COPY: Record<LangCode, UiCopyEntry> = {
+  en: EN_BASE,
   hi: {
-    langName: 'हिन्दी',
+    langName: 'हिन्दी (Hindi)',
     dir: 'ltr',
-    heroBadge: 'ग्लोबल एक्सेसिबिलिटी प्लेटफॉर्म • saharaai.com',
-    heroTitle: 'हर आवाज़, हर कदम और हर ज़रूरत के लिए AI और सहायक उपकरण।',
-    heroSubtitle:
-      'बोलने, सुनने और चलने-फिरने में मदद करने वाले मुफ़्त AI टूल्स — साथ ही Electrolarynx और स्मार्ट केन जैसे विशेष ग्लोबल उपकरण अब एक ही जगह।',
-    ctaTools: 'मुफ़्त AI टूल्स शुरू करें',
-    ctaStore: 'सहायक उपकरण देखें',
-    trust1: '100% मुफ़्त मुख्य AI टूल्स',
-    trust2: 'पूरी दुनिया में उपलब्ध',
-    trust3: 'ग्लोबल सोर्सिंग और सपोर्ट',
-    suiteTitle: 'इंटरैक्टिव AI असिस्टिव सूट',
-    suiteSubtitle: 'बिना लॉगिन किए अभी बोलने, लाइव कैप्शन और मोबिलिटी/SOS टूल्स का इस्तेमाल करें।',
-    storeTitle: 'ग्लोबल असिस्टिव इंस्ट्रूमेंट्स स्टोर',
-    storeSubtitle: 'भारत और दुनिया भर में मुश्किल से मिलने वाले विशेष सहायक उपकरण, सही जानकारी और सोर्सिंग के साथ।',
-    missionTitle: 'सच्ची मदद, आत्मनिर्भरता के लिए',
-    missionBody:
-      'AI किसी स्थायी बीमारी को ठीक नहीं कर सकता, लेकिन सही सॉफ्टवेयर और विशेष सहायक उपकरण रोज़मर्रा की बातचीत, सुनने और चलने-फिरने की बाधाओं को काफी हद तक कम कर सकते हैं।',
+    headerTagline: 'ऑल-इन-वन मेडिकल और केयर हब',
+    ambulanceBtn: '108 एम्बुलेंस',
+    receptionBadge: 'पेशेंट रिसेप्शन और हेल्प डेस्क',
+    receptionTitle: 'आपकी हर ज़रूरत — एक आसान केयर पोर्टल में',
+    receptionSubtitle:
+      'नीचे कोई भी विभाग चुनें: बिना आवाज़ बोलें, डॉक्टर की बात बड़े अक्षरों में पढ़ें, 108 SOS कॉल करें, या मेडिकल उपकरण मंगाएँ।',
+    listenGuide: 'गाइड सुनें',
+    dept1Title: '1. OPD बोलने का डेस्क',
+    dept1Sub: 'मुँह, इशारे और माइक',
+    dept2Title: '2. डॉक्टर कैप्शन',
+    dept2Sub: 'बड़े अक्षरों में पढ़ें',
+    dept3Title: '3. इमरजेंसी वार्ड',
+    dept3Sub: '108 कॉल और SOS अलार्म',
+    dept4Title: '4. मेडिकल स्टोर',
+    dept4Sub: 'मशीनें और बीमा',
+    storeTitle: 'ग्लोबल असिस्टिव और मेडिकल उपकरण स्टोर',
+    storeSubtitle: 'भारत और दुनिया भर में उपलब्ध विशेष मेडिकल व सहायक उपकरण।',
+    footerDisclaimer: 'डिजिटल मेडिकल डायरेक्टरी • सत्यापित सेवाओं को जोड़ती है, यह स्वयं क्लिनिक या अस्पताल नहीं है',
+  },
+  bn: {
+    ...EN_BASE,
+    langName: 'বাংলা (Bengali)',
+    headerTagline: 'অল-ইন-ওয়ান মেডিকেল ও কেয়ার হাব',
+    ambulanceBtn: '108 অ্যাম্বুলেন্স',
+    receptionBadge: 'রোগী রিসেপশন ও হেল্প ডেস্ক',
+    receptionTitle: 'আপনার সব প্রয়োজন — এক সহজ কেয়ার পোর্টালে',
+    listenGuide: 'গাইড শুনুন',
+    dept1Title: '1. OPD স্পিক ডেস্ক',
+    dept2Title: '2. ডাক্তার ক্যাপশন',
+    dept3Title: '3. জরুরি বিভাগ',
+    dept4Title: '4. মেডিকেল স্টোর',
+    storeTitle: 'গ্লোবাল মেডিকেল ও সহায়ক যন্ত্র স্টোর',
+  },
+  mr: {
+    ...EN_BASE,
+    langName: 'मराठी (Marathi)',
+    headerTagline: 'ऑल-इन-वन मेडिकल आणि केअर हब',
+    ambulanceBtn: '108 रुग्णवाहिका',
+    receptionBadge: 'रुग्ण स्वागत व मदत कक्ष',
+    receptionTitle: 'तुमची प्रत्येक गरज — एका सोप्या केअर पोर्टलमध्ये',
+    listenGuide: 'मार्गदर्शक ऐका',
+    dept1Title: '1. OPD बोलण्याचे डेस्क',
+    dept2Title: '2. डॉक्टर कॅप्शन',
+    dept3Title: '3. आपत्कालीन कक्ष',
+    dept4Title: '4. मेडिकल स्टोअर',
+    storeTitle: 'ग्लोबल मेडिकल व सहाय्यक उपकरणे स्टोअर',
+  },
+  ta: {
+    ...EN_BASE,
+    langName: 'தமிழ் (Tamil)',
+    headerTagline: 'அனைத்து மருத்துவ மற்றும் பராமரிப்பு மையம்',
+    ambulanceBtn: '108 ஆம்புலன்ஸ்',
+    receptionBadge: 'நோயாளர் உதவி மையம்',
+    receptionTitle: 'உங்களுக்குத் தேவையான அனைத்தும் — ஒரே எளிய போர்ட்டலில்',
+    listenGuide: 'வழிகாட்டியைக் கேளுங்கள்',
+    dept1Title: '1. OPD பேச்சு உதவி',
+    dept2Title: '2. மருத்துவர் உரை',
+    dept3Title: '3. அவசர பிரிவு',
+    dept4Title: '4. மருத்துவ கடை',
+    storeTitle: 'உலகளாவிய மருத்துவ கருவிகள் அங்காடி',
+  },
+  te: {
+    ...EN_BASE,
+    langName: 'తెలుగు (Telugu)',
+    headerTagline: 'ఆల్-ఇన్-వన్ మెడికల్ & కేర్ హబ్',
+    ambulanceBtn: '108 అంబులెన్స్',
+    receptionBadge: 'రోగుల సహాయ కేంద్రం',
+    receptionTitle: 'మీకు కావలసినవన్నీ — ఒకే సులభమైన పోర్టల్‌లో',
+    listenGuide: 'గైడ్ వినండి',
+    dept1Title: '1. OPD స్పీక్ డెస్క్',
+    dept2Title: '2. డాక్టర్ క్యాప్షన్స్',
+    dept3Title: '3. అత్యవసర విభాగం',
+    dept4Title: '4. మెడికల్ స్టోర్',
+    storeTitle: 'గ్లోబల్ మెడికల్ & సహాయక పరికరాల స్టోర్',
+  },
+  gu: {
+    ...EN_BASE,
+    langName: 'ગુજરાતી (Gujarati)',
+    headerTagline: 'ઓલ-ઇન-વન મેડિકલ અને કેર હબ',
+    ambulanceBtn: '108 એમ્બ્યુલન્સ',
+    receptionBadge: 'દર્દી રિસેપ્શન અને હેલ્પ ડેસ્ક',
+    receptionTitle: 'તમારી દરેક જરૂરિયાત — એક સરળ કેર પોર્ટલમાં',
+    listenGuide: 'માર્ગદર્શિકા સાંભળો',
+    dept1Title: '1. OPD સ્પીક ડેસ્ક',
+    dept2Title: '2. ડૉક્ટર કૅપ્શન્સ',
+    dept3Title: '3. ઇમરજન્સી વોર્ડ',
+    dept4Title: '4. મેડિકલ સ્ટોર',
+    storeTitle: 'ગ્લોબલ મેડિકલ અને સહાયક સાધનો સ્ટોર',
+  },
+  kn: {
+    ...EN_BASE,
+    langName: 'ಕನ್ನಡ (Kannada)',
+    headerTagline: 'ಆಲ್-ಇನ್-ಒನ್ ಮೆಡಿಕಲ್ ಮತ್ತು ಕೇರ್ ಹಬ್',
+    ambulanceBtn: '108 ಆಂಬ್ಯುಲೆನ್ಸ್',
+    receptionBadge: 'ರೋಗಿಗಳ ಸಹಾಯ ಕೇಂದ್ರ',
+    receptionTitle: 'ನಿಮಗೆ ಬೇಕಾದುದೆಲ್ಲವೂ — ಒಂದೇ ಸರಳ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ',
+    listenGuide: 'ಮಾರ್ಗದರ್ಶಿ ಕೇಳಿ',
+    dept1Title: '1. OPD ಸ್ಪೀಕ್ ಡೆಸ್ಕ್',
+    dept2Title: '2. ಡಾಕ್ಟರ್ ಶೀರ್ಷಿಕೆಗಳು',
+    dept3Title: '3. ತುರ್ತು ವಿಭಾಗ',
+    dept4Title: '4. ಮೆಡಿಕಲ್ ಸ್ಟೋರ್',
+    storeTitle: 'ಗ್ಲೋಬಲ್ ವೈದ್ಯಕೀಯ ಉಪಕರಣಗಳ ಮಳಿಗೆ',
+  },
+  ml: {
+    ...EN_BASE,
+    langName: 'മലയാളം (Malayalam)',
+    headerTagline: 'ഓൾ-ഇൻ-വൺ മെഡിക്കൽ & കെയർ ഹബ്',
+    ambulanceBtn: '108 ആംബുലൻസ്',
+    receptionBadge: 'രോഗി സഹായ കേന്ദ്രം',
+    receptionTitle: 'നിങ്ങൾക്കാവശ്യമുള്ളതെല്ലാം — ഒരൊറ്റ ലളിതമായ പോർട്ടലിൽ',
+    listenGuide: 'ഗൈഡ് കേൾക്കുക',
+    dept1Title: '1. OPD സ്പീക്ക് ഡെസ്ക്',
+    dept2Title: '2. ഡോക്ടർ ക്യാപ്ഷൻ',
+    dept3Title: '3. എമർജൻസി വാർഡ്',
+    dept4Title: '4. മെഡಿಕൽ സ്റ്റോർ',
+    storeTitle: 'ഗ്ലോബൽ മെഡിക്കൽ & സഹായ ഉപകരണ സ്റ്റോർ',
+  },
+  pa: {
+    ...EN_BASE,
+    langName: 'ਪੰਜਾਬੀ (Punjabi)',
+    headerTagline: 'ਆਲ-ਇਨ-ਵਨ ਮੈਡੀਕਲ ਅਤੇ ਕੇਅਰ ਹੱਬ',
+    ambulanceBtn: '108 ਐਂਬੂਲੈਂਸ',
+    receptionBadge: 'ਮਰੀਜ਼ ਸਹਾਇਤਾ ਡੈਸਕ',
+    receptionTitle: 'ਤੁਹਾਡੀ ਹਰ ਲੋੜ — ਇੱਕ ਆਸਾਨ ਕੇਅਰ ਪੋਰਟਲ ਵਿੱਚ',
+    listenGuide: 'ਗਾਈਡ ਸੁਣੋ',
+    dept1Title: '1. OPD ਸਪੀਕ ਡੈਸਕ',
+    dept2Title: '2. ਡਾਕਟਰ ਕੈਪਸ਼ਨ',
+    dept3Title: '3. ਐਮਰਜੈਂਸੀ ਵਾਰਡ',
+    dept4Title: '4. ਮੈਡੀਕਲ ਸਟੋਰ',
+    storeTitle: 'ਗਲੋਬਲ ਮੈਡੀਕਲ ਅਤੇ ਸਹਾਇਕ ਯੰਤਰ ਸਟੋਰ',
   },
   es: {
-    langName: 'Español',
-    dir: 'ltr',
-    heroBadge: 'Plataforma Global de Accesibilidad • saharaai.com',
-    heroTitle: 'IA y Hardware Asistivo para Cada Voz, Paso y Sentido.',
-    heroSubtitle:
-      'Herramientas gratuitas de IA para el habla, subtítulos en vivo y movilidad diaria, junto con dispositivos globales especializados como Electrolaringe y Bastones Inteligentes.',
-    ctaTools: 'Abrir Herramientas IA',
-    ctaStore: 'Explorar Tienda Asistiva',
-    trust1: 'Herramientas IA 100% Gratis',
-    trust2: 'Disponible en Todo el Mundo',
-    trust3: 'Envío y Soporte Global',
-    suiteTitle: 'Suite Interactiva de IA Asistiva',
-    suiteSubtitle: 'Prueba ahora mismo síntesis de voz, subtítulos en vivo y asistencia SOS sin registro.',
+    ...EN_BASE,
+    langName: 'Español (Spanish)',
+    headerTagline: 'Centro Médico y de Cuidado Todo-en-Uno',
+    ambulanceBtn: '108 Ambulancia',
+    receptionBadge: 'Recepción y Mesa de Ayuda',
+    receptionTitle: 'Todo lo que Necesitas — En un Portal Simple',
+    listenGuide: 'Escuchar Guía',
+    dept1Title: '1. Escritorio de Voz',
+    dept2Title: '2. Subtítulos Médicos',
+    dept3Title: '3. Sala de Emergencia',
+    dept4Title: '4. Tienda Médica',
     storeTitle: 'Tienda Global de Instrumentos Asistivos',
-    storeSubtitle: 'Dispositivos especializados difíciles de conseguir, seleccionados de fabricantes globales.',
-    missionTitle: 'Apoyo Real para la Independencia Diaria',
-    missionBody:
-      'La IA no reemplaza la atención médica, pero combinar software inteligente con hardware especializado elimina barreras diarias.',
+    storeSubtitle:
+      'Dispositivos especializados difíciles de conseguir, seleccionados de fabricantes globales.',
+  },
+  fr: {
+    ...EN_BASE,
+    langName: 'Français (French)',
+    headerTagline: 'Portail Médical et de Soins Tout-en-Un',
+    ambulanceBtn: '108 Ambulance',
+    receptionBadge: 'Accueil et Assistance Patients',
+    receptionTitle: 'Tout ce dont vous avez besoin — En un seul portail',
+    listenGuide: 'Écouter le Guide',
+    dept1Title: '1. Bureau Parole OPD',
+    dept2Title: '2. Sous-titres Médecin',
+    dept3Title: '3. Urgences & SOS',
+    dept4Title: '4. Magasin Médical',
+    storeTitle: 'Boutique Mondiale d’Appareils d’Assistance',
   },
   ar: {
-    langName: 'العربية',
+    ...EN_BASE,
+    langName: 'العربية (Arabic)',
     dir: 'rtl',
-    heroBadge: 'منصة إتاحة عالمية • saharaai.com',
-    heroTitle: 'ذكاء اصطناعي وأجهزة مساعدة لكل صوت وخطوة.',
-    heroSubtitle:
-      'أدوات ذكاء اصطناعي مجانية للنطق والترجمة الفورية والحركة اليومية، مع أجهزة عالمية متخصصة مثل الحنجرة الإلكترونية والعصا الذكية.',
-    ctaTools: 'تشغيل أدوات الذكاء الاصطناعي',
-    ctaStore: 'تصفح متجر الأجهزة',
-    trust1: 'أدوات أساسية مجانية 100%',
-    trust2: 'يعمل في جميع أنحاء العالم',
-    trust3: 'توريد ودعم عالمي',
-    suiteTitle: 'مجموعة الذكاء الاصطناعي المساعدة',
-    suiteSubtitle: 'جرب تحويل النص إلى كلام والترجمة الفورية ونداء الطوارئ مجاناً الآن.',
+    headerTagline: 'مركز الرعاية الطبية الشامل',
+    ambulanceBtn: '108 إسعاف',
+    receptionBadge: 'استقبال المرضى ومكتب المساعدة',
+    receptionTitle: 'كل ما تحتاجه — في بوابة رعاية واحدة بسيطة',
+    listenGuide: 'استمع إلى الدليل',
+    dept1Title: '1. مكتب التحدث',
+    dept2Title: '2. ترجمة الطبيب',
+    dept3Title: '3. قسم الطوارئ',
+    dept4Title: '4. المتجر الطبي',
     storeTitle: 'متجر الأجهزة المساعدة العالمي',
     storeSubtitle: 'أجهزة طبية ومساعدة متخصصة يصعب العثور عليها محلياً مع شحن عالمي.',
-    missionTitle: 'دعم صادق لاستقلالية حقيقية',
-    missionBody:
-      'الذكاء الاصطناعي لا يعالج الحالات المزمنة طبياً، لكنه مع الأجهزة المناسبة يزيل العوائق اليومية في التواصل والحركة.',
+  },
+  de: {
+    ...EN_BASE,
+    langName: 'Deutsch (German)',
+    headerTagline: 'All-in-One Medizin- & Pflege-Portal',
+    ambulanceBtn: '108 Notruf',
+    receptionBadge: 'Patientenempfang & Hilfe',
+    receptionTitle: 'Alles was Sie brauchen — In einem einfachen Portal',
+    listenGuide: 'Anleitung anhören',
+    dept1Title: '1. OPD Sprach-Desk',
+    dept2Title: '2. Arzt-Untertitel',
+    dept3Title: '3. Notaufnahme & SOS',
+    dept4Title: '4. Sanitätshaus',
+    storeTitle: 'Globaler Hilfsmittel- und Medizinstore',
   },
 };
 
-export const QUICK_PHRASES: Record<LangCode, { label: string; text: string }[]> = {
+export const QUICK_PHRASES: Partial<Record<LangCode, { label: string; text: string }[]>> = {
   en: [
     { label: 'Water / Help', text: 'Excuse me, could you please help me with a glass of water?' },
     { label: 'Speak Slowly', text: 'I use an assistive communicator. Please speak slowly and clearly.' },

@@ -33,8 +33,18 @@ interface AiAssistiveSuiteProps {
 const SPEECH_LANG_MAP: Record<LangCode, string> = {
   en: 'en-US',
   hi: 'hi-IN',
+  bn: 'bn-IN',
+  mr: 'mr-IN',
+  ta: 'ta-IN',
+  te: 'te-IN',
+  gu: 'gu-IN',
+  kn: 'kn-IN',
+  ml: 'ml-IN',
+  pa: 'pa-IN',
   es: 'es-ES',
+  fr: 'fr-FR',
   ar: 'ar-SA',
+  de: 'de-DE',
 };
 
 export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({

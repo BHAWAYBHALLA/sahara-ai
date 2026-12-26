@@ -83,7 +83,7 @@ export function App() {
                 </span>
               </div>
               <span className="text-[11px] font-bold text-teal-700">
-                All-in-One Medical &amp; Care Hub
+                {copy.headerTagline}
               </span>
             </div>
           </a>
@@ -94,7 +94,7 @@ export function App() {
               className="inline-flex items-center gap-1.5 rounded-xl border-2 border-rose-200 bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-700 hover:bg-rose-100 transition"
             >
               <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>108 Ambulance</span>
+              <span>{copy.ambulanceBtn}</span>
             </a>
 
             <a
@@ -127,13 +127,13 @@ export function App() {
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-3 py-1 text-[11px] font-bold text-white">
                   <Stethoscope className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Patient Reception &amp; Help Desk</span>
+                  <span>{copy.receptionBadge}</span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-                  Everything You Need — In One Simple Care Portal
+                  {copy.receptionTitle}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600">
-                  Tap any department below: Speak without voice, read what doctors say, call 108 SOS, or order medical devices.
+                  {copy.receptionSubtitle}
                 </p>
               </div>
 
@@ -143,7 +143,7 @@ export function App() {
                 className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border-2 border-teal-700 bg-teal-50 px-5 py-2.5 text-xs sm:text-sm font-extrabold text-teal-900 hover:bg-teal-100 transition"
               >
                 <Volume2 className="h-4 w-4 text-teal-700" aria-hidden="true" />
-                <span>Listen to Guide</span>
+                <span>{copy.listenGuide}</span>
               </button>
             </div>
 
@@ -164,13 +164,13 @@ export function App() {
                   }`}
                 />
                 <div>
-                  <div className="text-xs sm:text-sm font-extrabold">1. OPD Speak Desk</div>
+                  <div className="text-xs sm:text-sm font-extrabold">{copy.dept1Title}</div>
                   <div
                     className={`text-[11px] ${
                       activeToolTab === 'speech' ? 'text-teal-50' : 'text-slate-600'
                     }`}
                   >
-                    Mouth, Signs &amp; Mic
+                    {copy.dept1Sub}
                   </div>
                 </div>
               </button>
@@ -190,13 +190,13 @@ export function App() {
                   }`}
                 />
                 <div>
-                  <div className="text-xs sm:text-sm font-extrabold">2. Doctor Captions</div>
+                  <div className="text-xs sm:text-sm font-extrabold">{copy.dept2Title}</div>
                   <div
                     className={`text-[11px] ${
                       activeToolTab === 'captions' ? 'text-teal-50' : 'text-slate-600'
                     }`}
                   >
-                    Read in big letters
+                    {copy.dept2Sub}
                   </div>
                 </div>
               </button>
@@ -216,13 +216,13 @@ export function App() {
                   }`}
                 />
                 <div>
-                  <div className="text-xs sm:text-sm font-extrabold">3. Emergency Ward</div>
+                  <div className="text-xs sm:text-sm font-extrabold">{copy.dept3Title}</div>
                   <div
                     className={`text-[11px] ${
                       activeToolTab === 'mobility' ? 'text-rose-50' : 'text-rose-800'
                     }`}
                   >
-                    108 Call &amp; SOS Alarm
+                    {copy.dept3Sub}
                   </div>
                 </div>
               </button>
@@ -234,9 +234,9 @@ export function App() {
                 <ShoppingBag className="h-6 w-6 text-teal-700 shrink-0" />
                 <div>
                   <div className="text-xs sm:text-sm font-extrabold text-slate-900">
-                    4. Medical Store
+                    {copy.dept4Title}
                   </div>
-                  <div className="text-[11px] text-slate-600">Devices &amp; Insurance</div>
+                  <div className="text-[11px] text-slate-600">{copy.dept4Sub}</div>
                 </div>
               </a>
             </div>
@@ -281,10 +281,10 @@ export function App() {
       <footer className="border-t border-slate-200 bg-white py-8 text-center text-xs sm:text-sm text-slate-600">
         <div className="mx-auto max-w-6xl px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <span className="font-semibold text-slate-800">
-            © {new Date().getFullYear()} Sahara Care Hospital Portal (saharaai.com)
+            © {new Date().getFullYear()} Sahara AI Portal (saharaai.com)
           </span>
           <span>
-            Medical &amp; Accessibility Care • Assistive tools only, not a substitute for clinical diagnosis
+            {copy.footerDisclaimer}
           </span>
         </div>
       </footer>
