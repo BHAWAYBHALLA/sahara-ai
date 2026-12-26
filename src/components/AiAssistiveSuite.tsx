@@ -15,8 +15,9 @@ import {
   SkipForward,
   SkipBack,
   PenLine,
+  Globe,
 } from 'lucide-react';
-import { type LangCode, QUICK_PHRASES } from '../data/catalog';
+import { type LangCode, VOICE_LANGUAGES } from '../data/catalog';
 
 interface AiAssistiveSuiteProps {
   lang: LangCode;
@@ -36,8 +37,13 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   activeTab,
   setActiveTab,
 }) => {
-  // Speech Bridge (TTS + Real-Time Camera Gesture Tracker)
-  const [message, setMessage] = useState(QUICK_PHRASES[lang][0].text);
+  // Speech Bridge (TTS + MediaPipe Body-Language Camera)
+  const [voiceLangCode, setVoiceLangCode] = useState<string>(SPEECH_LANG_MAP[lang]);
+  const voiceLangRef = useRef<string>(SPEECH_LANG_MAP[lang]);
+  const activeVoiceLang =
+    VOICE_LANGUAGES.find((v) => v.code === voiceLangCode) || VOICE_LANGUAGES[0];
+
+  const [message, setMessage] = useState(activeVoiceLang.phrases.water);
   const [speechRate, setSpeechRate] = useState(0.95);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -101,8 +107,19 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const oscRef = useRef<OscillatorNode | null>(null);
 
   useEffect(() => {
-    setMessage(QUICK_PHRASES[lang][0].text);
+    const mapped = SPEECH_LANG_MAP[lang];
+    setVoiceLangCode(mapped);
+    voiceLangRef.current = mapped;
+    const found = VOICE_LANGUAGES.find((v) => v.code === mapped) || VOICE_LANGUAGES[0];
+    setMessage(found.phrases.water);
   }, [lang]);
+
+  const handleVoiceLangChange = (code: string) => {
+    setVoiceLangCode(code);
+    voiceLangRef.current = code;
+    const found = VOICE_LANGUAGES.find((v) => v.code === code) || VOICE_LANGUAGES[0];
+    setMessage(found.phrases.water);
+  };
 
   useEffect(() => {
     return () => {
@@ -127,8 +144,14 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     }
     window.speechSynthesis.cancel();
     setIsPaused(false);
+    const targetLang = voiceLangRef.current;
     const utter = new SpeechSynthesisUtterance(textToSpeak);
-    utter.lang = SPEECH_LANG_MAP[lang];
+    utter.lang = targetLang;
+    const voices = window.speechSynthesis.getVoices();
+    const match =
+      voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase()) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(targetLang.split('-')[0].toLowerCase()));
+    if (match) utter.voice = match;
     utter.rate = speechRate;
     utter.onstart = () => {
       setIsSpeaking(true);
@@ -177,16 +200,19 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     speakText(lines[clamped]);
   };
 
-  const GESTURE_PHRASE_MAP: Record<string, { label: string; text: string }> = {
-    Pointing_Up: { label: '1 Finger Up', text: QUICK_PHRASES[lang][0].text },
-    Victory: { label: '2 Fingers (Peace)', text: QUICK_PHRASES[lang][4].text },
-    Open_Palm: { label: 'Open Hand (5 Fingers)', text: QUICK_PHRASES[lang][1].text },
-    Closed_Fist: { label: 'Closed Fist', text: QUICK_PHRASES[lang][3].text },
-    ILoveYou: { label: '3 Fingers / Ramp', text: QUICK_PHRASES[lang][2].text },
-    Thumb_Up: {
-      label: 'Thumbs Up',
-      text: lang === 'hi' ? 'हाँ, ठीक है। धन्यवाद।' : 'Yes, I agree. Thank you.',
-    },
+  const getActivePhrases = () =>
+    (VOICE_LANGUAGES.find((v) => v.code === voiceLangRef.current) || VOICE_LANGUAGES[0]).phrases;
+
+  const getGesturePhraseMap = (): Record<string, { label: string; text: string }> => {
+    const p = getActivePhrases();
+    return {
+      Pointing_Up: { label: '1 Finger Up', text: p.water },
+      Victory: { label: '2 Fingers (Peace)', text: p.thanks },
+      Open_Palm: { label: 'Open Hand (5 Fingers)', text: p.slowly },
+      Closed_Fist: { label: 'Closed Fist', text: p.medical },
+      ILoveYou: { label: '3 Fingers / Ramp', text: p.ramp },
+      Thumb_Up: { label: 'Thumbs Up', text: p.yes },
+    };
   };
 
   const emitByMode = (text: string) => {
@@ -274,7 +300,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           const topGesture = results.gestures?.[0]?.[0];
           const gestureName = topGesture?.categoryName || '';
           const score = topGesture?.score || 0;
-          const mapped = GESTURE_PHRASE_MAP[gestureName];
+          const mapped = getGesturePhraseMap()[gestureName];
 
           let handLabel = results.landmarks?.length ? 'Hand seen' : '—';
 
@@ -336,17 +362,18 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             }
 
             // Silent Mouth-Shape Recognition (when voice cannot come out)
+            const p = getActivePhrases();
             let mouthShape = '';
             let mouthText = '';
             if (jawOpen > 0.42) {
               mouthShape = 'Wide Open ("Aaa")';
-              mouthText = QUICK_PHRASES[lang][3].text; // Pain / Medical help
+              mouthText = p.medical;
             } else if (pucker > 0.55 && jawOpen < 0.25) {
               mouthShape = 'Round ("Ooo")';
-              mouthText = QUICK_PHRASES[lang][0].text; // Water / Help
+              mouthText = p.water;
             } else if (smile > 0.55) {
               mouthShape = 'Smile';
-              mouthText = QUICK_PHRASES[lang][4].text; // Thank you
+              mouthText = p.thanks;
             }
 
             if (mouthShape && !mapped) {
@@ -382,12 +409,12 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 lastHeadTriggerRef.current = now;
                 noseHistoryRef.current = [];
                 setDetectedZone('Head Nod -> Yes');
-                emitByMode(lang === 'hi' ? 'हाँ।' : 'Yes.');
+                emitByMode(getActivePhrases().yes);
               } else if (dx > 0.065 && dx > dy * 1.6) {
                 lastHeadTriggerRef.current = now;
                 noseHistoryRef.current = [];
                 setDetectedZone('Head Shake -> No');
-                emitByMode(lang === 'hi' ? 'नहीं।' : 'No.');
+                emitByMode(getActivePhrases().no);
               }
             }
           }
@@ -401,10 +428,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     animRef.current = requestAnimationFrame(loop);
   };
 
-  const QUICK_PHRASE_EYE_HELP = () =>
-    lang === 'hi'
-      ? 'कृपया मेरी मदद करें, मुझे ध्यान चाहिए।'
-      : 'Please help me, I need your attention.';
+  const QUICK_PHRASE_EYE_HELP = () => getActivePhrases().attention;
 
   const openCameraInMode = async (mode: 'write' | 'speak' | 'both') => {
     setVoiceMode(mode);
@@ -505,7 +529,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       return;
     }
     const rec = new SpeechRec();
-    rec.lang = SPEECH_LANG_MAP[lang];
+    rec.lang = voiceLangRef.current;
     rec.continuous = true;
     rec.interimResults = true;
     rec.onresult = (event: any) => {
@@ -639,12 +663,46 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       {activeTab === 'speech' && (
         <div className="mt-6 grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-3 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-800">
+                <Globe className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
+                <label htmlFor="voice-lang-select">Which language to speak &amp; write in?</label>
+              </div>
+              <select
+                id="voice-lang-select"
+                value={voiceLangCode}
+                onChange={(e) => handleVoiceLangChange(e.target.value)}
+                className="rounded-xl border-2 border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-900 focus:border-teal-700"
+              >
+                <optgroup label="Indian Languages">
+                  {VOICE_LANGUAGES.filter((v) => v.group === 'India').map((v) => (
+                    <option key={v.code} value={v.code}>
+                      {v.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Global Languages">
+                  {VOICE_LANGUAGES.filter((v) => v.group === 'Global').map((v) => (
+                    <option key={v.code} value={v.code}>
+                      {v.label}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+            </div>
+
             <p className="text-sm sm:text-base font-bold text-teal-800">
               Tap any big button below and your phone/computer will speak for you:
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {QUICK_PHRASES[lang].map((p) => (
+              {[
+                { label: 'Water / Help', text: activeVoiceLang.phrases.water },
+                { label: 'Speak Slowly', text: activeVoiceLang.phrases.slowly },
+                { label: 'Ramp / Lift', text: activeVoiceLang.phrases.ramp },
+                { label: 'Medical Help', text: activeVoiceLang.phrases.medical },
+                { label: 'Thank You', text: activeVoiceLang.phrases.thanks },
+              ].map((p) => (
                 <button
                   key={p.label}
                   type="button"

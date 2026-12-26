@@ -1,6 +1,340 @@
 export type LangCode = 'en' | 'hi' | 'es' | 'ar';
 export type CurrencyCode = 'USD' | 'INR' | 'EUR';
 
+export interface VoiceLanguageOption {
+  code: string;
+  label: string;
+  group: 'India' | 'Global';
+  phrases: {
+    water: string;
+    slowly: string;
+    ramp: string;
+    medical: string;
+    thanks: string;
+    yes: string;
+    no: string;
+    attention: string;
+  };
+}
+
+export const VOICE_LANGUAGES: VoiceLanguageOption[] = [
+  {
+    code: 'en-US',
+    label: 'English (Global)',
+    group: 'Global',
+    phrases: {
+      water: 'Excuse me, could you please help me with a glass of water?',
+      slowly: 'I use an assistive communicator. Please speak slowly and clearly.',
+      ramp: 'Could you guide me to the nearest wheelchair ramp or elevator?',
+      medical: 'I need medical assistance. Please check my emergency contact card.',
+      thanks: 'Thank you very much for your patience and kindness.',
+      yes: 'Yes, thank you.',
+      no: 'No, thank you.',
+      attention: 'Please help me, I need your attention.',
+    },
+  },
+  {
+    code: 'en-IN',
+    label: 'English (India)',
+    group: 'India',
+    phrases: {
+      water: 'Excuse me, could you please help me with a glass of water?',
+      slowly: 'Please speak slowly and clearly.',
+      ramp: 'Could you show me the nearest lift or ramp?',
+      medical: 'I need medical help. Please check my emergency contact.',
+      thanks: 'Thank you very much.',
+      yes: 'Yes.',
+      no: 'No.',
+      attention: 'Please help me, I need your attention.',
+    },
+  },
+  {
+    code: 'hi-IN',
+    label: 'हिन्दी (Hindi)',
+    group: 'India',
+    phrases: {
+      water: 'कृपया क्या आप मुझे थोड़ा पानी दे सकते हैं?',
+      slowly: 'कृपया धीरे और साफ़ बोलें।',
+      ramp: 'कृपया मुझे नज़दीकी लिफ्ट या रैंप का रास्ता बताएं।',
+      medical: 'मुझे मेडिकल मदद की ज़रूरत है। कृपया मेरा इमरजेंसी कार्ड देखें।',
+      thanks: 'आपकी मदद के लिए बहुत-बहुत धन्यवाद।',
+      yes: 'हाँ।',
+      no: 'नहीं।',
+      attention: 'कृपया मेरी मदद करें, मुझे ध्यान चाहिए।',
+    },
+  },
+  {
+    code: 'gu-IN',
+    label: 'ગુજરાતી (Gujarati)',
+    group: 'India',
+    phrases: {
+      water: 'મહેરબાની કરીને મને થોડું પાણી આપશો?',
+      slowly: 'મહેરબાની કરીને ધીમે અને સ્પષ્ટ બોલો.',
+      ramp: 'નજીકની લિફ્ટ અથવા રેમ્પ ક્યાં છે?',
+      medical: 'મને તાત્કાલિક મેડિકલ મદદની જરૂર છે.',
+      thanks: 'તમારી મદદ બદલ ખૂબ ખૂબ આભાર.',
+      yes: 'હા.',
+      no: 'ના.',
+      attention: 'મહેરબાની કરીને મારી મદદ કરો.',
+    },
+  },
+  {
+    code: 'mr-IN',
+    label: 'मराठी (Marathi)',
+    group: 'India',
+    phrases: {
+      water: 'कृपया मला थोडे पाणी मिळेल का?',
+      slowly: 'कृपया हळू आणि स्पष्ट बोला.',
+      ramp: 'जवळची लिफ्ट किंवा रॅम्प कुठे आहे?',
+      medical: 'मला तातडीच्या वैद्यकीय मदतीची गरज आहे.',
+      thanks: 'तुमच्या मदतीबद्दल खूप खूप धन्यवाद.',
+      yes: 'होय.',
+      no: 'नाही.',
+      attention: 'कृपया मला मदत करा.',
+    },
+  },
+  {
+    code: 'pa-IN',
+    label: 'ਪੰਜਾਬੀ (Punjabi)',
+    group: 'India',
+    phrases: {
+      water: 'ਕਿਰਪਾ ਕਰਕੇ ਮੈਨੂੰ ਥੋੜ੍ਹਾ ਪਾਣੀ ਦੇ ਸਕਦੇ ਹੋ?',
+      slowly: 'ਕਿਰਪਾ ਕਰਕੇ ਹੌਲੀ ਅਤੇ ਸਾਫ਼ ਬੋਲੋ।',
+      ramp: 'ਨੇੜੇ ਦੀ ਲਿਫਟ ਜਾਂ ਰੈਂਪ ਕਿੱਥੇ ਹੈ?',
+      medical: 'ਮੈਨੂੰ ਤੁਰੰਤ ਮੈਡੀਕਲ ਮਦਦ ਦੀ ਲੋੜ ਹੈ।',
+      thanks: 'ਤੁਹਾਡੀ ਮਦਦ ਲਈ ਬਹੁਤ-ਬਹੁਤ ਧੰਨਵਾਦ।',
+      yes: 'ਹਾਂ।',
+      no: 'ਨਹੀਂ।',
+      attention: 'ਕਿਰਪਾ ਕਰਕੇ ਮੇਰੀ ਮਦਦ ਕਰੋ।',
+    },
+  },
+  {
+    code: 'bn-IN',
+    label: 'বাংলা (Bengali)',
+    group: 'India',
+    phrases: {
+      water: 'দয়া করে আমাকে একটু জল দেবেন?',
+      slowly: 'দয়া করে ধীরে এবং স্পষ্ট করে বলুন।',
+      ramp: 'কাছের লিফট বা র‍্যাম্প কোথায়?',
+      medical: 'আমার জরুরি চিকিৎসা সাহায্যের প্রয়োজন।',
+      thanks: 'আপনার সাহায্যের জন্য অনেক ধন্যবাদ।',
+      yes: 'হ্যাঁ।',
+      no: 'না।',
+      attention: 'দয়া করে আমাকে সাহায্য করুন।',
+    },
+  },
+  {
+    code: 'ta-IN',
+    label: 'தமிழ் (Tamil)',
+    group: 'India',
+    phrases: {
+      water: 'தயவுசெய்து எனக்கு கொஞ்சம் தண்ணீர் கொடுப்பீர்களா?',
+      slowly: 'தயவுசெய்து மெதுவாகவும் தெளிவாகவும் பேசுங்கள்.',
+      ramp: 'அருகிலுள்ள லிப்ட் அல்லது சாய்வுதளம் எங்கே உள்ளது?',
+      medical: 'எனக்கு அவசர மருத்துவ உதவி தேவை.',
+      thanks: 'உங்கள் உதவிக்கு மிக்க நன்றி.',
+      yes: 'ஆம்.',
+      no: 'இல்லை.',
+      attention: 'தயவுசெய்து எனக்கு உதவுங்கள்.',
+    },
+  },
+  {
+    code: 'te-IN',
+    label: 'తెలుగు (Telugu)',
+    group: 'India',
+    phrases: {
+      water: 'దయచేసి నాకు కొంచెం నీళ్ళు ఇస్తారా?',
+      slowly: 'దయచేసి నెమ్మదిగా మరియు స్పష్టంగా మాట్లాడండి.',
+      ramp: 'దగ్గరలో ఉన్న లిఫ్ట్ లేదా ర్యాంప్ ఎక్కడ ఉంది?',
+      medical: 'నాకు తక్షణ వైద్య సహాయం అవసరం.',
+      thanks: 'మీ సహాయానికి చాలా ధన్యవాదాలు.',
+      yes: 'అవును.',
+      no: 'కాదు.',
+      attention: 'దయచేసి నాకు సహాయం చేయండి.',
+    },
+  },
+  {
+    code: 'kn-IN',
+    label: 'ಕನ್ನಡ (Kannada)',
+    group: 'India',
+    phrases: {
+      water: 'ದಯವಿಟ್ಟು ನನಗೆ ಸ್ವಲ್ಪ ನೀರು ಕೊಡುತ್ತೀರಾ?',
+      slowly: 'ದಯವಿಟ್ಟು ನಿಧಾನವಾಗಿ ಮತ್ತು ಸ್ಪಷ್ಟವಾಗಿ ಮಾತನಾಡಿ.',
+      ramp: 'ಹತ್ತಿರದ ಲಿಫ್ಟ್ ಅಥವಾ ರ‍್ಯಾಂಪ್ ಎಲ್ಲಿದೆ?',
+      medical: 'ನನಗೆ ತುರ್ತು ವೈದ್ಯಕೀಯ ಸಹಾಯ ಬೇಕು.',
+      thanks: 'ನಿಮ್ಮ ಸಹಾಯಕ್ಕೆ ತುಂಬಾ ಧನ್ಯವಾದಗಳು.',
+      yes: 'ಹೌದು.',
+      no: 'ಇಲ್ಲ.',
+      attention: 'ದಯವಿಟ್ಟು ನನಗೆ ಸಹಾಯ ಮಾಡಿ.',
+    },
+  },
+  {
+    code: 'ml-IN',
+    label: 'മലയാളം (Malayalam)',
+    group: 'India',
+    phrases: {
+      water: 'ദയവായി എനിക്ക് കുറച്ച് വെള്ളം തരാമോ?',
+      slowly: 'ദയവായി പതുക്കെ വ്യക്തമായി സംസാരിക്കൂ.',
+      ramp: 'അടുത്തുള്ള ലിഫ്റ്റ് അല്ലെങ്കിൽ റാമ്പ് എവിടെയാണ്?',
+      medical: 'എനിക്ക് അടിയന്തര വൈദ്യസഹായം ആവശ്യമാണ്.',
+      thanks: 'നിങ്ങളുടെ സഹായത്തിന് വളരെ നന്ദി.',
+      yes: 'അതെ.',
+      no: 'അല്ല.',
+      attention: 'ദയവായി എന്നെ സഹായിക്കൂ.',
+    },
+  },
+  {
+    code: 'ur-PK',
+    label: 'اردو (Urdu)',
+    group: 'India',
+    phrases: {
+      water: 'براہِ کرم مجھے تھوڑا پانی دے دیں۔',
+      slowly: 'براہِ کرم آہستہ اور واضح بولیں۔',
+      ramp: 'قریبی لفٹ یا ریمپ کہاں ہے؟',
+      medical: 'مجھے فوری طبی امداد کی ضرورت ہے۔',
+      thanks: 'آپ کی مدد کا بہت شکریہ۔',
+      yes: 'جی ہاں۔',
+      no: 'نہیں۔',
+      attention: 'براہِ کرم میری مدد کریں۔',
+    },
+  },
+  {
+    code: 'es-ES',
+    label: 'Español (Spanish)',
+    group: 'Global',
+    phrases: {
+      water: 'Disculpe, ¿podría ayudarme con un vaso de agua?',
+      slowly: 'Por favor hable despacio y con claridad.',
+      ramp: '¿Dónde está el ascensor o la rampa más cercana?',
+      medical: 'Necesito asistencia médica urgente.',
+      thanks: 'Muchas gracias por su ayuda.',
+      yes: 'Sí.',
+      no: 'No.',
+      attention: 'Por favor ayúdeme, necesito atención.',
+    },
+  },
+  {
+    code: 'fr-FR',
+    label: 'Français (French)',
+    group: 'Global',
+    phrases: {
+      water: 'Excusez-moi, pourriez-vous me donner un verre d’eau ?',
+      slowly: 'Veuillez parler lentement et clairement.',
+      ramp: 'Où se trouve l’ascenseur ou la rampe la plus proche ?',
+      medical: 'J’ai besoin d’une assistance médicale urgente.',
+      thanks: 'Merci beaucoup pour votre aide.',
+      yes: 'Oui.',
+      no: 'Non.',
+      attention: 'S’il vous plaît, aidez-moi.',
+    },
+  },
+  {
+    code: 'de-DE',
+    label: 'Deutsch (German)',
+    group: 'Global',
+    phrases: {
+      water: 'Entschuldigung, könnten Sie mir bitte ein Glas Wasser geben?',
+      slowly: 'Bitte sprechen Sie langsam und deutlich.',
+      ramp: 'Wo ist der nächste Aufzug oder die Rampe?',
+      medical: 'Ich brauche dringend medizinische Hilfe.',
+      thanks: 'Vielen Dank für Ihre Hilfe.',
+      yes: 'Ja.',
+      no: 'Nein.',
+      attention: 'Bitte helfen Sie mir.',
+    },
+  },
+  {
+    code: 'ar-SA',
+    label: 'العربية (Arabic)',
+    group: 'Global',
+    phrases: {
+      water: 'من فضلك، هل يمكنك مساعدتي بكوب من الماء؟',
+      slowly: 'يرجى التحدث ببطء ووضوح.',
+      ramp: 'أين أقرب مصعد أو منحدر؟',
+      medical: 'أحتاج إلى مساعدة طبية عاجلة.',
+      thanks: 'شكراً جزيلاً على مساعدتك.',
+      yes: 'نعم.',
+      no: 'لا.',
+      attention: 'من فضلك ساعدني.',
+    },
+  },
+  {
+    code: 'pt-BR',
+    label: 'Português (Portuguese)',
+    group: 'Global',
+    phrases: {
+      water: 'Com licença, poderia me ajudar com um copo de água?',
+      slowly: 'Por favor, fale devagar e com clareza.',
+      ramp: 'Onde fica o elevador ou a rampa mais próxima?',
+      medical: 'Preciso de ajuda médica urgente.',
+      thanks: 'Muito obrigado pela sua ajuda.',
+      yes: 'Sim.',
+      no: 'Não.',
+      attention: 'Por favor, me ajude.',
+    },
+  },
+  {
+    code: 'ja-JP',
+    label: '日本語 (Japanese)',
+    group: 'Global',
+    phrases: {
+      water: 'すみません、お水をいただけますか？',
+      slowly: 'ゆっくり、はっきり話してください。',
+      ramp: '一番近いエレベーターやスロープはどこですか？',
+      medical: '医療の助けが必要です。',
+      thanks: 'ご協力ありがとうございます。',
+      yes: 'はい。',
+      no: 'いいえ。',
+      attention: '助けてください。',
+    },
+  },
+  {
+    code: 'zh-CN',
+    label: '中文 (Chinese)',
+    group: 'Global',
+    phrases: {
+      water: '请问可以给我一杯水吗？',
+      slowly: '请说慢一点、清楚一点。',
+      ramp: '最近的电梯或无障碍坡道在哪里？',
+      medical: '我需要紧急医疗帮助。',
+      thanks: '非常感谢您的帮助。',
+      yes: '是的。',
+      no: '不是。',
+      attention: '请帮帮我。',
+    },
+  },
+  {
+    code: 'ko-KR',
+    label: '한국어 (Korean)',
+    group: 'Global',
+    phrases: {
+      water: '실례지만 물 한 잔만 주시겠어요?',
+      slowly: '천천히 명확하게 말씀해 주세요.',
+      ramp: '가장 가까운 엘리베이터나 경사로가 어디에 있나요?',
+      medical: '응급 의료 도움이 필요합니다.',
+      thanks: '도와주셔서 감사합니다.',
+      yes: '네.',
+      no: '아니요.',
+      attention: '도와주세요.',
+    },
+  },
+  {
+    code: 'ru-RU',
+    label: 'Русский (Russian)',
+    group: 'Global',
+    phrases: {
+      water: 'Извините, не могли бы вы дать мне стакан воды?',
+      slowly: 'Пожалуйста, говорите медленно и четко.',
+      ramp: 'Где ближайший лифт или пандус?',
+      medical: 'Мне нужна срочная медицинская помощь.',
+      thanks: 'Большое спасибо за помощь.',
+      yes: 'Да.',
+      no: 'Нет.',
+      attention: 'Пожалуйста, помогите мне.',
+    },
+  },
+];
+
 export interface AssistiveDevice {
   id: string;
   name: string;
