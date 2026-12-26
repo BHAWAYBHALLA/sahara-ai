@@ -11,6 +11,11 @@ import {
   ArrowLeft,
   MessageCircleHeart,
   Send,
+  ShieldPlus,
+  FlaskConical,
+  Pill,
+  Droplets,
+  ExternalLink,
 } from 'lucide-react';
 import { type AssistiveDevice, type LangCode, UI_COPY } from './data/catalog';
 import { AccessibilityBar } from './components/AccessibilityBar';
@@ -141,9 +146,25 @@ export function App() {
     setHelpInput('');
     setHelpTyping(true);
     window.setTimeout(() => {
-      setHelpMsgs((prev) => [...prev, reply]);
       setHelpTyping(false);
-    }, 550);
+      const fullText = reply.text;
+      let i = 0;
+      setHelpMsgs((prev) => [...prev, { ...reply, text: '' }]);
+      const typeInterval = window.setInterval(() => {
+        i += 2;
+        setHelpMsgs((prev) => {
+          const next = [...prev];
+          const last = next[next.length - 1];
+          if (last && last.sender === 'ai') {
+            next[next.length - 1] = { ...last, text: fullText.slice(0, i) };
+          }
+          return next;
+        });
+        if (i >= fullText.length) {
+          window.clearInterval(typeInterval);
+        }
+      }, 22);
+    }, 650);
   };
 
   const searchResults = searchQuery.trim()
@@ -349,25 +370,25 @@ export function App() {
             </div>
           </div>
 
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+          <div className="grid gap-3.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
             <button
               type="button"
               onClick={() => jumpToStep('speak', 'speech')}
-              className={`flex items-start gap-4 rounded-3xl p-6 text-left transition ${
+              className={`flex items-start gap-3.5 rounded-2xl p-5 text-left transition ${
                 activeStep === 'speak'
-                  ? 'bg-teal-700 text-white shadow-xl shadow-teal-700/20'
+                  ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
                   : 'border border-slate-200 bg-white text-slate-900 shadow-xs hover:border-teal-600'
               }`}
             >
               <MessageSquareText
-                className={`h-7 w-7 shrink-0 mt-0.5 ${
+                className={`h-6 w-6 shrink-0 mt-0.5 ${
                   activeStep === 'speak' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-base font-extrabold">{copy.dept1Title}</div>
+                <div className="text-sm font-extrabold">{copy.dept1Title}</div>
                 <div
-                  className={`text-xs sm:text-sm mt-1 leading-relaxed ${
+                  className={`text-xs mt-1 ${
                     activeStep === 'speak' ? 'text-teal-100' : 'text-slate-600'
                   }`}
                 >
@@ -379,21 +400,21 @@ export function App() {
             <button
               type="button"
               onClick={() => jumpToStep('doctors')}
-              className={`flex items-start gap-4 rounded-3xl p-6 text-left transition ${
+              className={`flex items-start gap-3.5 rounded-2xl p-5 text-left transition ${
                 activeStep === 'doctors'
-                  ? 'bg-teal-700 text-white shadow-xl shadow-teal-700/20'
+                  ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
                   : 'border border-slate-200 bg-white text-slate-900 shadow-xs hover:border-teal-600'
               }`}
             >
               <Stethoscope
-                className={`h-7 w-7 shrink-0 mt-0.5 ${
+                className={`h-6 w-6 shrink-0 mt-0.5 ${
                   activeStep === 'doctors' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-base font-extrabold">{copy.dept2Title}</div>
+                <div className="text-sm font-extrabold">{copy.dept2Title}</div>
                 <div
-                  className={`text-xs sm:text-sm mt-1 leading-relaxed ${
+                  className={`text-xs mt-1 ${
                     activeStep === 'doctors' ? 'text-teal-100' : 'text-slate-600'
                   }`}
                 >
@@ -402,24 +423,68 @@ export function App() {
               </div>
             </button>
 
+            <a
+              href="https://www.google.com/maps/search/xray+MRI+CT+scan+blood+test+lab+near+me"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-5 text-left text-slate-900 shadow-xs hover:border-teal-600 transition"
+            >
+              <FlaskConical className="h-6 w-6 shrink-0 mt-0.5 text-teal-700" />
+              <div>
+                <div className="text-sm font-extrabold">3. Labs &amp; X-Ray / MRI</div>
+                <div className="text-xs mt-1 text-slate-600">
+                  Blood tests, X-Ray, CT &amp; MRI near you
+                </div>
+              </div>
+            </a>
+
+            <a
+              href="https://www.1mg.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-5 text-left text-slate-900 shadow-xs hover:border-teal-600 transition"
+            >
+              <Pill className="h-6 w-6 shrink-0 mt-0.5 text-teal-700" />
+              <div>
+                <div className="text-sm font-extrabold">4. Medicines &amp; Chemists</div>
+                <div className="text-xs mt-1 text-slate-600">
+                  1mg delivery, 24/7 shops &amp; Jan Aushadhi
+                </div>
+              </div>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => jumpToStep('doctors')}
+              className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-5 text-left text-slate-900 shadow-xs hover:border-teal-600 transition"
+            >
+              <ShieldPlus className="h-6 w-6 shrink-0 mt-0.5 text-teal-700" />
+              <div>
+                <div className="text-sm font-extrabold">5. Health Insurance</div>
+                <div className="text-xs mt-1 text-slate-600">
+                  Niramaya, Ayushman PM-JAY &amp; UDID
+                </div>
+              </div>
+            </button>
+
             <button
               type="button"
               onClick={() => jumpToStep('tools')}
-              className={`flex items-start gap-4 rounded-3xl p-6 text-left transition ${
+              className={`flex items-start gap-3.5 rounded-2xl p-5 text-left transition ${
                 activeStep === 'tools'
-                  ? 'bg-teal-700 text-white shadow-xl shadow-teal-700/20'
+                  ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
                   : 'border border-slate-200 bg-white text-slate-900 shadow-xs hover:border-teal-600'
               }`}
             >
               <ClipboardList
-                className={`h-7 w-7 shrink-0 mt-0.5 ${
+                className={`h-6 w-6 shrink-0 mt-0.5 ${
                   activeStep === 'tools' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-base font-extrabold">{copy.dept3Title}</div>
+                <div className="text-sm font-extrabold">{copy.dept3Title}</div>
                 <div
-                  className={`text-xs sm:text-sm mt-1 leading-relaxed ${
+                  className={`text-xs mt-1 ${
                     activeStep === 'tools' ? 'text-teal-100' : 'text-slate-600'
                   }`}
                 >
@@ -428,24 +493,39 @@ export function App() {
               </div>
             </button>
 
+            <a
+              href="https://eraktkosh.mohfw.gov.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-5 text-left text-slate-900 shadow-xs hover:border-teal-600 transition"
+            >
+              <Droplets className="h-6 w-6 shrink-0 mt-0.5 text-rose-600" />
+              <div>
+                <div className="text-sm font-extrabold">7. Blood Bank &amp; ICU</div>
+                <div className="text-xs mt-1 text-slate-600">
+                  e-RaktKosh blood &amp; nearby ICU beds
+                </div>
+              </div>
+            </a>
+
             <button
               type="button"
               onClick={() => jumpToStep('store')}
-              className={`flex items-start gap-4 rounded-3xl p-6 text-left transition ${
+              className={`flex items-start gap-3.5 rounded-2xl p-5 text-left transition ${
                 activeStep === 'store'
-                  ? 'bg-teal-700 text-white shadow-xl shadow-teal-700/20'
+                  ? 'bg-teal-700 text-white shadow-lg shadow-teal-700/20'
                   : 'border border-slate-200 bg-white text-slate-900 shadow-xs hover:border-teal-600'
               }`}
             >
               <ShoppingBag
-                className={`h-7 w-7 shrink-0 mt-0.5 ${
+                className={`h-6 w-6 shrink-0 mt-0.5 ${
                   activeStep === 'store' ? 'text-white' : 'text-teal-700'
                 }`}
               />
               <div>
-                <div className="text-base font-extrabold">{copy.dept4Title}</div>
+                <div className="text-sm font-extrabold">{copy.dept4Title}</div>
                 <div
-                  className={`text-xs sm:text-sm mt-1 leading-relaxed ${
+                  className={`text-xs mt-1 ${
                     activeStep === 'store' ? 'text-teal-100' : 'text-slate-600'
                   }`}
                 >
@@ -560,12 +640,37 @@ export function App() {
                 </div>
               ))}
               {helpTyping && (
-                <div className="mr-4 inline-flex items-center gap-1.5 rounded-2xl bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-500">
-                  <span className="h-2 w-2 rounded-full bg-teal-600 animate-bounce" />
-                  <span className="h-2 w-2 rounded-full bg-teal-600 animate-bounce [animation-delay:120ms]" />
-                  <span className="h-2 w-2 rounded-full bg-teal-600 animate-bounce [animation-delay:240ms]" />
+                <div className="mr-4 inline-flex items-center gap-2 rounded-2xl bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-600">
+                  <span>Typing</span>
+                  <span className="inline-flex gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-teal-600 animate-bounce" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-teal-600 animate-bounce [animation-delay:120ms]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-teal-600 animate-bounce [animation-delay:240ms]" />
+                  </span>
                 </div>
               )}
+            </div>
+
+            {/* Cross-Marketing Ecosystem Quick Links */}
+            <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2.5">
+              {[
+                { name: 'AI Is Everywhere', url: 'https://aiiseverywhere.com' },
+                { name: 'PromptLagao', url: 'https://promptlagao.com' },
+                { name: 'ShopToScreen', url: 'https://shoptoscreen.com' },
+                { name: 'TrustGhar', url: 'https://trustghar.com' },
+                { name: 'BhawayBhalla', url: 'https://bhawaybhalla.com' },
+              ].map((site) => (
+                <a
+                  key={site.name}
+                  href={site.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:border-teal-700 hover:text-teal-800"
+                >
+                  <span>{site.name}</span>
+                  <ExternalLink className="h-2.5 w-2.5" />
+                </a>
+              ))}
             </div>
 
             <form onSubmit={handleHelpSubmit} className="flex gap-2 pt-1">
