@@ -39,6 +39,13 @@ export function App() {
     window.speechSynthesis.speak(utter);
   };
 
+  const jumpToTool = (tab: 'speech' | 'captions' | 'mobility') => {
+    setActiveToolTab(tab);
+    window.setTimeout(() => {
+      document.getElementById('tool-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
+
   return (
     <div
       dir={copy.dir}
@@ -88,15 +95,15 @@ export function App() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <a
-              href="#ai-tools"
-              onClick={() => setActiveToolTab('mobility')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-rose-700 transition"
+            <button
+              type="button"
+              onClick={() => jumpToTool('mobility')}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-rose-700 transition"
             >
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Emergency SOS</span>
+              <span className="hidden sm:inline">Emergency SOS / 108</span>
               <span className="sm:hidden">SOS</span>
-            </a>
+            </button>
 
             <AccessibilityBar
               lang={lang}
@@ -135,12 +142,16 @@ export function App() {
             </button>
           </div>
 
-          {/* 4-Card Clinical Feature Map (What you get here) */}
-          <div className="grid gap-2.5 grid-cols-2 lg:grid-cols-4">
+          {/* 4-Card Clinical Feature Map (Active highlight + smooth scroll) */}
+          <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
             <button
               type="button"
-              onClick={() => setActiveToolTab('speech')}
-              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left hover:border-teal-700 transition shadow-sm"
+              onClick={() => jumpToTool('speech')}
+              className={`flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition shadow-sm ${
+                activeToolTab === 'speech'
+                  ? 'border-teal-700 bg-teal-50/70 ring-2 ring-teal-700/15'
+                  : 'border-slate-200 bg-white hover:border-teal-700'
+              }`}
             >
               <MessageSquareText className="h-5 w-5 text-teal-700 shrink-0" />
               <div>
@@ -150,8 +161,12 @@ export function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveToolTab('captions')}
-              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left hover:border-teal-700 transition shadow-sm"
+              onClick={() => jumpToTool('captions')}
+              className={`flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition shadow-sm ${
+                activeToolTab === 'captions'
+                  ? 'border-teal-700 bg-teal-50/70 ring-2 ring-teal-700/15'
+                  : 'border-slate-200 bg-white hover:border-teal-700'
+              }`}
             >
               <Ear className="h-5 w-5 text-teal-700 shrink-0" />
               <div>
@@ -161,18 +176,22 @@ export function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveToolTab('mobility')}
-              className="flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 p-3.5 text-left hover:border-rose-600 transition shadow-sm"
+              onClick={() => jumpToTool('mobility')}
+              className={`flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition shadow-sm ${
+                activeToolTab === 'mobility'
+                  ? 'border-rose-600 bg-rose-50 ring-2 ring-rose-600/20'
+                  : 'border-rose-200 bg-rose-50/60 hover:border-rose-600'
+              }`}
             >
               <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0" />
               <div>
-                <div className="text-xs sm:text-sm font-extrabold text-slate-900">SOS &amp; Safety</div>
-                <div className="text-[11px] text-rose-800">Medical ID &amp; loud alarm</div>
+                <div className="text-xs sm:text-sm font-extrabold text-slate-900">SOS &amp; Ambulance</div>
+                <div className="text-[11px] text-rose-800">Call 108 / 112 &amp; Alarm</div>
               </div>
             </button>
             <a
               href="#store"
-              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left hover:border-teal-700 transition shadow-sm"
+              className="flex items-center gap-3 rounded-2xl border-2 border-slate-200 bg-white p-3.5 text-left hover:border-teal-700 transition shadow-sm"
             >
               <ShoppingBag className="h-5 w-5 text-teal-700 shrink-0" />
               <div>
@@ -182,11 +201,13 @@ export function App() {
             </a>
           </div>
 
-          <AiAssistiveSuite
-            lang={lang}
-            activeTab={activeToolTab}
-            setActiveTab={setActiveToolTab}
-          />
+          <div id="tool-workspace" className="scroll-mt-24">
+            <AiAssistiveSuite
+              lang={lang}
+              activeTab={activeToolTab}
+              setActiveTab={setActiveToolTab}
+            />
+          </div>
         </section>
 
         {/* Guided Need Matcher */}

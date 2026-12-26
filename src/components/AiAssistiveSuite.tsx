@@ -1557,6 +1557,21 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               />
             </div>
 
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="tel:108"
+                className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-rose-700 px-4 py-3 text-sm font-extrabold text-white hover:bg-rose-800 transition"
+              >
+                <span>Call 108 Ambulance</span>
+              </a>
+              <a
+                href="tel:112"
+                className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 border-rose-600 bg-white px-4 py-3 text-sm font-extrabold text-rose-700 hover:bg-rose-100 transition"
+              >
+                <span>112</span>
+              </a>
+            </div>
+
             <button
               type="button"
               onClick={toggleSos}
