@@ -400,27 +400,79 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               eyeClosedSinceRef.current = { since: 0, fired: false };
             }
 
-            // Silent mouth-shape support (only when no hand sign is held, 0.7s hold)
+            // Realistic silent mouth & facial expression triggers (only when no hand sign is held, 400ms hold, 1-shot lock until relaxed)
+            const p = getActivePhrases();
+            const smile = (getScore('mouthSmileLeft') + getScore('mouthSmileRight')) / 2;
             let mShape = '';
             let mText = '';
-            if (jawOpen > 0.48) {
-              mShape = 'Wide Open (Help)';
-              mText = getActivePhrases().medical;
-            } else if (pucker > 0.62 && jawOpen < 0.22) {
+            if (jawOpen >= 0.38) {
+              mShape = 'Wide Open (Medical/Help)';
+              mText = p.medical;
+            } else if (pucker > 0.45 && jawOpen < 0.25) {
               mShape = 'Round "Ooo" (Water)';
-              mText = getActivePhrases().water;
+              mText = p.water;
+            } else if (smile > 0.45 && jawOpen < 0.25) {
+              mShape = 'Smile (Thank You)';
+              mText = p.thanks;
+            } else if (jawOpen >= 0.18 && jawOpen < 0.38) {
+              mShape = 'Mouth Talking (Hello / Active)';
+              mText = p.hello || 'Hello!';
             }
 
-            if (mShape && !matchToken) {
+            if (mShape && !matchToken && !isSpeakingRef.current) {
               if (mouthShapeRef.current.shape !== mShape) {
                 mouthShapeRef.current = { shape: mShape, since: now, fired: false };
-              } else if (now - mouthShapeRef.current.since >= 700 && !mouthShapeRef.current.fired) {
+              } else if (now - mouthShapeRef.current.since >= 400 && !mouthShapeRef.current.fired) {
                 mouthShapeRef.current.fired = true;
-                setDetectedZone(`Mouth: ${mShape}`);
+                setDetectedZone(`Expression: ${mShape}`);
                 emitByMode(mText);
               }
-            } else {
+            } else if (!mShape) {
               mouthShapeRef.current = { shape: '', since: 0, fired: false };
+            }
+
+            // Spatial Body-Language: Hand near Mouth (Eating/Food) or Hand near Ear (Music)
+            const face = faceResults?.faceLandmarks?.[0];
+            if (face && handLm && !isSpeakingRef.current) {
+              const hx = handLm[8].x;
+              const hy = handLm[8].y;
+              const mouthPt = face[13];
+              const earL = face[234];
+              const earR = face[454];
+
+              const nearMouth =
+                mouthPt && Math.hypot(hx - mouthPt.x, hy - mouthPt.y) < 0.13;
+              const nearEar =
+                (earL && Math.hypot(hx - earL.x, hy - earL.y) < 0.14) ||
+                (earR && Math.hypot(hx - earR.x, hy - earR.y) < 0.14);
+
+              const isHi = voiceLangRef.current.startsWith('hi');
+              let spatialKey = '';
+              let spatialText = '';
+              if (nearMouth) {
+                spatialKey = 'Hand near Mouth (Hungry / Eat)';
+                spatialText = isHi
+                  ? 'मुझे कुछ खाने का मन कर रहा है, कृपया खाना दें।'
+                  : 'I feel like eating something, could I have some food?';
+              } else if (nearEar) {
+                spatialKey = 'Hand near Ear (Listen to Music)';
+                spatialText = isHi
+                  ? 'मेरा गाने सुनने का मन कर रहा है, कृपया म्यूज़िक चला दें।'
+                  : 'I would like to listen to some music, please.';
+              }
+
+              if (spatialKey) {
+                if (mouthShapeRef.current.shape !== spatialKey) {
+                  mouthShapeRef.current = { shape: spatialKey, since: now, fired: false };
+                } else if (
+                  now - mouthShapeRef.current.since >= 450 &&
+                  !mouthShapeRef.current.fired
+                ) {
+                  mouthShapeRef.current.fired = true;
+                  setDetectedZone(spatialKey);
+                  emitByMode(spatialText);
+                }
+              }
             }
           }
 
@@ -525,9 +577,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     setDetectedZone('Opening Camera & Voice AI...');
     try {
       if (!recognizerRef.current || !faceLandmarkerRef.current) {
-        const vision = await FilesetResolver.forVisionTasks(
-          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm'
-        );
+        const vision = await FilesetResolver.forVisionTasks('./wasm');
         if (!recognizerRef.current) {
           try {
             recognizerRef.current = await GestureRecognizer.createFromOptions(vision, {
