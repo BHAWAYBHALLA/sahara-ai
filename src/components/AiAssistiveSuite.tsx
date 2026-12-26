@@ -92,12 +92,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     fired: false,
   });
   const eyeClosedSinceRef = useRef<{ since: number; fired: boolean }>({ since: 0, fired: false });
-  const mouthStateRef = useRef<{ shape: string; since: number; fired: boolean; relaxedAt: number }>({
-    shape: '',
-    since: 0,
-    fired: false,
-    relaxedAt: 0,
-  });
+  const fingerHistoryRef = useRef<{ x: number; t: number }[]>([]);
+  const headHistoryRef = useRef<{ x: number; y: number; t: number }[]>([]);
+  const lastNodShakeRef = useRef<number>(0);
   const spatialRef = useRef<{ shape: string; since: number; fired: boolean }>({
     shape: '',
     since: 0,
@@ -302,24 +299,25 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let lastVideoTime = -1;
+    let lastAiRunMs = 0;
 
     const loop = () => {
       if (!videoRef.current || !streamRef.current) return;
       const rec = recognizerRef.current;
       const faceRec = faceLandmarkerRef.current;
+      const nowPerf = performance.now();
 
-      if (!camPausedRef.current && rec && video.readyState >= 2) {
+      // Throttle heavy AI inference to ~10 FPS (every 100ms) so native <video> stays 60fps smooth with zero stutter
+      if (!camPausedRef.current && rec && video.readyState >= 2 && nowPerf - lastAiRunMs >= 100) {
+        lastAiRunMs = nowPerf;
         if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
           canvas.width = video.videoWidth || 640;
           canvas.height = video.videoHeight || 480;
         }
 
-        if (video.currentTime !== lastVideoTime) {
-          lastVideoTime = video.currentTime;
-          const ts = performance.now();
-          const results = rec.recognizeForVideo(video, ts);
-          const faceResults = faceRec ? faceRec.detectForVideo(video, ts) : null;
+        const ts = nowPerf;
+        const results = rec.recognizeForVideo(video, ts);
+        const faceResults = faceRec ? faceRec.detectForVideo(video, ts) : null;
 
           ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -402,7 +400,30 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             setHoldProgress(0);
           }
 
-          // 2. Face: Eye-Hold (1.2s), Viseme Lip-Shape & Live Emotion (Happy/Excited/Angry/Sad)
+          // 1b. Finger-Wag Side-to-Side ("No, No")
+          if (handLm && !isSpeakingRef.current) {
+            const now = Date.now();
+            fingerHistoryRef.current.push({ x: handLm[8].x, t: now });
+            fingerHistoryRef.current = fingerHistoryRef.current.filter((p) => now - p.t < 750);
+            if (
+              classified.dailyKey === 'water' &&
+              fingerHistoryRef.current.length >= 5 &&
+              now - lastNodShakeRef.current > 2500
+            ) {
+              const xs = fingerHistoryRef.current.map((p) => p.x);
+              if (Math.max(...xs) - Math.min(...xs) > 0.1) {
+                lastNodShakeRef.current = now;
+                fingerHistoryRef.current = [];
+                heldGestureRef.current = { name: '', since: 0, frames: 0, fired: false };
+                setDetectedZone('Finger Wag -> No');
+                emitByMode(getDailyPhraseByKey('no'));
+              }
+            }
+          } else {
+            fingerHistoryRef.current = [];
+          }
+
+          // 2. Face: Eye-Hold (1.2s), Quiet Head Nod (Yes) / Shake (No), Viseme & Emotion
           let eyeStatus = 'Open';
           let mouthPct = 0;
           let moodLabel = 'Calm';
@@ -437,57 +458,36 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               eyeClosedSinceRef.current = { since: 0, fired: false };
             }
 
-            // Viseme-based silent lip-shape recognition (M/B/P, F/V, O/U, A, E/I) — 350ms hold, 1-shot lock until relaxed
-            const p = getActivePhrases();
+            // Live Viseme readout (visual-only — never blurts out random preset sentences while user speaks)
             const viseme = classifyViseme(getScore);
-            let mShape = '';
-            let mText = '';
-
-            if (viseme.code === 'AA' && jawOpen >= 0.34) {
-              mShape = viseme.label;
-              mText = p.medical;
-            } else if (viseme.code === 'OU') {
-              mShape = viseme.label;
-              mText = p.water;
-            } else if (viseme.code === 'FV') {
-              mShape = viseme.label;
-              mText = getDailyPhraseByKey('food');
-            } else if (viseme.code === 'MBP') {
-              mShape = viseme.label;
-              mText = p.slowly;
-            } else if (viseme.code === 'EI') {
-              mShape = viseme.label;
-              mText = p.thanks;
-            } else if (viseme.code === 'AA') {
-              mShape = viseme.label;
-              mText = p.hello || 'Hello!';
+            if (viseme.code !== 'REST' && !matchToken && !speechProcessing) {
+              setDetectedZone(`Lips: ${viseme.label}`);
             }
 
-            if (mShape && !matchToken && !isSpeakingRef.current) {
-              if (mouthStateRef.current.shape !== mShape && !mouthStateRef.current.fired) {
-                mouthStateRef.current = {
-                  shape: mShape,
-                  since: now,
-                  fired: false,
-                  relaxedAt: 0,
-                };
-              } else if (
-                mouthStateRef.current.shape === mShape &&
-                now - mouthStateRef.current.since >= 350 &&
-                !mouthStateRef.current.fired
-              ) {
-                mouthStateRef.current.fired = true;
-                setDetectedZone(`Viseme: ${mShape}`);
-                emitByMode(mText);
-              }
-            } else if (viseme.code === 'REST') {
-              if (mouthStateRef.current.relaxedAt === 0) {
-                mouthStateRef.current.relaxedAt = now;
-              } else if (now - mouthStateRef.current.relaxedAt >= 350) {
-                mouthStateRef.current = { shape: '', since: 0, fired: false, relaxedAt: 0 };
+            // Deliberate Head Nod (Yes) / Head Shake (No) ONLY when mouth is closed/quiet (prevents false triggers while talking)
+            const nosePt = faceResults?.faceLandmarks?.[0]?.[1];
+            if (nosePt && jawOpen < 0.14 && !isSpeakingRef.current) {
+              headHistoryRef.current.push({ x: nosePt.x, y: nosePt.y, t: now });
+              headHistoryRef.current = headHistoryRef.current.filter((p) => now - p.t < 850);
+              if (headHistoryRef.current.length >= 6 && now - lastNodShakeRef.current > 2800) {
+                const xs = headHistoryRef.current.map((p) => p.x);
+                const ys = headHistoryRef.current.map((p) => p.y);
+                const dx = Math.max(...xs) - Math.min(...xs);
+                const dy = Math.max(...ys) - Math.min(...ys);
+                if (dy > 0.085 && dy > dx * 1.8) {
+                  lastNodShakeRef.current = now;
+                  headHistoryRef.current = [];
+                  setDetectedZone('Head Nod -> Yes');
+                  emitByMode(getDailyPhraseByKey('yes'));
+                } else if (dx > 0.095 && dx > dy * 1.8) {
+                  lastNodShakeRef.current = now;
+                  headHistoryRef.current = [];
+                  setDetectedZone('Head Shake -> No');
+                  emitByMode(getDailyPhraseByKey('no'));
+                }
               }
             } else {
-              mouthStateRef.current.relaxedAt = 0;
+              headHistoryRef.current = [];
             }
 
             // Spatial Body-Language: Thumb-to-Mouth (Drink Water), Fingers-to-Mouth (Eat Food), Hand-to-Ear (Music)
@@ -547,7 +547,6 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           }
 
           setBodySignals({ hand: handLabel, eyes: eyeStatus, mouth: mouthPct, mood: moodLabel });
-        }
       }
       animRef.current = requestAnimationFrame(loop);
     };
