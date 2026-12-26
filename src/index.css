@@ -89,16 +89,30 @@
 }
 
 @keyframes ambulance-cross {
-  0% {
-    transform: translateX(-220px);
+  0%, 16% {
+    transform: translateX(48px);
+    opacity: 1;
+  }
+  68%, 90% {
+    transform: translateX(calc(100vw - 250px));
+    opacity: 1;
+  }
+  95% {
+    transform: translateX(calc(100vw - 250px));
+    opacity: 0;
+  }
+  96% {
+    transform: translateX(48px);
+    opacity: 0;
   }
   100% {
-    transform: translateX(calc(100vw + 220px));
+    transform: translateX(48px);
+    opacity: 1;
   }
 }
 
 .ambulance-cruise {
-  animation: ambulance-cross 16s linear infinite;
+  animation: ambulance-cross 12s ease-in-out infinite;
 }
 
 .ambulance-cruise:hover {

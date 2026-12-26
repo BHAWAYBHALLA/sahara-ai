@@ -129,10 +129,10 @@ export const MedicalPreloader: React.FC<{ onOpenTools?: () => void }> = ({ onOpe
             <line x1="101" y1="57" x2="101" y2="63" stroke="#334155" strokeWidth="1.8" />
           </svg>
 
-          {/* Right Side Main Hospital (Drop-off) */}
+          {/* Right Side Main Hospital (Right in the bottom-right corner) */}
           <svg
             viewBox="0 0 110 76"
-            className="absolute bottom-2 right-24 sm:right-28 h-16 w-24 z-10 drop-shadow-md"
+            className="absolute bottom-2 right-1 sm:right-2 h-16 w-24 z-10 drop-shadow-md"
             aria-hidden="true"
           >
             {/* 3D Hospital Building */}
@@ -255,9 +255,9 @@ export const MedicalPreloader: React.FC<{ onOpenTools?: () => void }> = ({ onOpe
         </div>
       )}
 
-      {/* 2. Floating Red SOS Button (bottom-right corner) */}
+      {/* 2. Floating Red SOS Button (right-middle edge, freeing bottom-right corner for Hospital) */}
       {!loading && (
-        <div className="fixed bottom-5 right-5 z-[60] flex flex-col items-end gap-2.5 pointer-events-auto">
+        <div className="fixed right-3 sm:right-4 top-1/2 -translate-y-1/2 z-[60] flex flex-col items-end gap-2.5 pointer-events-auto">
           {sosOpen && (
             <div
               role="dialog"
