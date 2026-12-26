@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { FilesetResolver, GestureRecognizer } from '@mediapipe/tasks-vision';
 import {
   Volume2,
   Mic,
@@ -44,21 +45,27 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const [activeLineIdx, setActiveLineIdx] = useState(0);
 
   const [camActive, setCamActive] = useState(false);
+  const [camLoading, setCamLoading] = useState(false);
   const [camPaused, setCamPaused] = useState(false);
   const [camError, setCamError] = useState<string | null>(null);
   const [voiceInputActive, setVoiceInputActive] = useState(false);
   const [voiceMode, setVoiceMode] = useState<'write' | 'speak' | 'both'>('both');
   const voiceModeRef = useRef<'write' | 'speak' | 'both'>('both');
-  const [detectedZone, setDetectedZone] = useState<string>('Camera ready');
-  const [lipMotionLevel, setLipMotionLevel] = useState<number>(0);
+  const [detectedZone, setDetectedZone] = useState<string>('Camera off');
+  const [holdProgress, setHoldProgress] = useState<number>(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const animRef = useRef<number | null>(null);
-  const prevFrameRef = useRef<Uint8ClampedArray | null>(null);
+  const recognizerRef = useRef<GestureRecognizer | null>(null);
   const camPausedRef = useRef<boolean>(false);
   const voiceRecRef = useRef<any>(null);
+  const heldGestureRef = useRef<{ name: string; since: number; fired: boolean }>({
+    name: '',
+    since: 0,
+    fired: false,
+  });
 
   // Live Captions (SpeechRecognition)
   const [listening, setListening] = useState(false);
@@ -164,50 +171,99 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     speakText(lines[clamped]);
   };
 
-  // Real-time lip/face movement indicator on Canvas (never overwrites user text or repeats fixed phrases)
+  const GESTURE_PHRASE_MAP: Record<string, { label: string; text: string }> = {
+    Pointing_Up: { label: '1 Finger Up', text: QUICK_PHRASES[lang][0].text },
+    Victory: { label: '2 Fingers (Peace)', text: QUICK_PHRASES[lang][4].text },
+    Open_Palm: { label: 'Open Hand (5 Fingers)', text: QUICK_PHRASES[lang][1].text },
+    Closed_Fist: { label: 'Closed Fist', text: QUICK_PHRASES[lang][3].text },
+    ILoveYou: { label: '3 Fingers / Ramp', text: QUICK_PHRASES[lang][2].text },
+    Thumb_Up: {
+      label: 'Thumbs Up',
+      text: lang === 'hi' ? 'हाँ, ठीक है। धन्यवाद।' : 'Yes, I agree. Thank you.',
+    },
+  };
+
+  // Real MediaPipe Hand Gesture Recognition -> routes to Write Only / Speak Only / Both
   const startTrackingLoop = () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const W = 160;
-    const H = 120;
-    canvas.width = W;
-    canvas.height = H;
+    let lastVideoTime = -1;
 
     const loop = () => {
       if (!videoRef.current || !streamRef.current) return;
-      if (!camPausedRef.current && video.readyState >= 2) {
-        ctx.save();
-        ctx.scale(-1, 1);
-        ctx.drawImage(video, -W, 0, W, H);
-        ctx.restore();
+      const rec = recognizerRef.current;
 
-        const frame = ctx.getImageData(0, 0, W, H).data;
-        const prev = prevFrameRef.current;
-
-        if (prev && prev.length === frame.length) {
-          let centerDiff = 0;
-
-          for (let y = Math.floor(H * 0.35); y < Math.floor(H * 0.85); y += 2) {
-            for (let x = Math.floor(W * 0.3); x < Math.floor(W * 0.7); x += 2) {
-              const i = (y * W + x) * 4;
-              const diff =
-                Math.abs(frame[i] - prev[i]) +
-                Math.abs(frame[i + 1] - prev[i + 1]) +
-                Math.abs(frame[i + 2] - prev[i + 2]);
-              if (diff > 50) centerDiff++;
-            }
-          }
-
-          const pct = Math.min(100, Math.round((centerDiff / 30) * 100));
-          setLipMotionLevel(pct);
-          setDetectedZone(pct > 25 ? 'Speaking / Mouth Motion Detected' : 'Camera Active');
+      if (!camPausedRef.current && rec && video.readyState >= 2) {
+        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+          canvas.width = video.videoWidth || 640;
+          canvas.height = video.videoHeight || 480;
         }
 
-        prevFrameRef.current = new Uint8ClampedArray(frame);
+        if (video.currentTime !== lastVideoTime) {
+          lastVideoTime = video.currentTime;
+          const results = rec.recognizeForVideo(video, performance.now());
+
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          // Draw mirrored hand landmarks so user sees live tracking
+          if (results.landmarks && results.landmarks.length > 0) {
+            ctx.save();
+            ctx.scale(-1, 1);
+            ctx.translate(-canvas.width, 0);
+            ctx.fillStyle = '#0f766e';
+            for (const hand of results.landmarks) {
+              for (const pt of hand) {
+                ctx.beginPath();
+                ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 5, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+            ctx.restore();
+          }
+
+          const topGesture = results.gestures?.[0]?.[0];
+          const gestureName = topGesture?.categoryName || '';
+          const score = topGesture?.score || 0;
+          const mapped = GESTURE_PHRASE_MAP[gestureName];
+
+          if (mapped && score >= 0.55) {
+            const now = Date.now();
+            if (heldGestureRef.current.name !== gestureName) {
+              heldGestureRef.current = { name: gestureName, since: now, fired: false };
+              setHoldProgress(10);
+              setDetectedZone(`Holding: ${mapped.label}...`);
+            } else {
+              const elapsed = now - heldGestureRef.current.since;
+              const pct = Math.min(100, Math.round((elapsed / 800) * 100));
+              setHoldProgress(pct);
+
+              if (elapsed >= 800 && !heldGestureRef.current.fired) {
+                heldGestureRef.current.fired = true;
+                setDetectedZone(`Detected: ${mapped.label}`);
+                const mode = voiceModeRef.current;
+                if (mode === 'write' || mode === 'both') {
+                  setMessage(mapped.text);
+                }
+                if (mode === 'speak' || mode === 'both') {
+                  speakText(mapped.text);
+                }
+              }
+            }
+          } else {
+            // Reset lock only when hand is lowered / gesture cleared
+            heldGestureRef.current = { name: '', since: 0, fired: false };
+            setHoldProgress(0);
+            setDetectedZone(
+              results.landmarks?.length
+                ? 'Hand seen — show 1, 2, 5 fingers, Fist, or Thumbs Up'
+                : 'Show your hand in camera...'
+            );
+          }
+        }
       }
       animRef.current = requestAnimationFrame(loop);
     };
@@ -292,8 +348,24 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       return;
     }
     setCamError(null);
-    setDetectedZone('Starting camera...');
+    setCamLoading(true);
+    setDetectedZone('Loading AI Hand Model...');
     try {
+      if (!recognizerRef.current) {
+        const vision = await FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm'
+        );
+        recognizerRef.current = await GestureRecognizer.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath:
+              'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
+            delegate: 'GPU',
+          },
+          runningMode: 'VIDEO',
+          numHands: 1,
+        });
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
@@ -304,10 +376,12 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
         await videoRef.current.play();
       }
       setCamActive(true);
-      setDetectedZone('Ready! Wave Left, Right, or Top');
+      setDetectedZone('Show your hand in camera...');
       startTrackingLoop();
     } catch {
-      setCamError('Camera was blocked or not found. You can still tap any button on the left to speak.');
+      setCamError('Camera or AI model could not start. Please allow camera permission and check internet.');
+    } finally {
+      setCamLoading(false);
     }
   };
 
@@ -320,9 +394,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
-    prevFrameRef.current = null;
+    heldGestureRef.current = { name: '', since: 0, fired: false };
     setCamActive(false);
-    setLipMotionLevel(0);
+    setHoldProgress(0);
     setDetectedZone('Camera off');
   };
 
@@ -706,11 +780,16 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 muted
                 className={`h-full w-full object-cover scale-x-[-1] ${camActive ? 'block' : 'hidden'}`}
               />
-              <canvas ref={canvasRef} className="hidden" />
+              <canvas
+                ref={canvasRef}
+                className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
+                  camActive ? 'block' : 'hidden'
+                }`}
+              />
 
               {!camActive && (
                 <span className="px-4 text-center text-xs text-slate-300">
-                  Optional Camera Mirror (off). Tap Start Camera below if you want to see mouth movement.
+                  Start Camera to show hand signs (1 Finger = Water, 2 Fingers = Thanks, Fist = Medical Help, Open Hand = Speak Slowly).
                 </span>
               )}
             </div>
@@ -719,12 +798,12 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               <div className="space-y-1.5 text-xs">
                 <div className="flex items-center justify-between text-teal-800 font-bold">
                   <span>{detectedZone}</span>
-                  <span>Lip Motion: {lipMotionLevel}%</span>
+                  <span>Hold: {holdProgress}%</span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
                   <div
-                    className="h-full bg-teal-700 transition-all duration-150"
-                    style={{ width: `${lipMotionLevel}%` }}
+                    className="h-full bg-teal-700 transition-all duration-100"
+                    style={{ width: `${holdProgress}%` }}
                   />
                 </div>
               </div>
@@ -735,11 +814,18 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             <div className="flex gap-2">
               <button
                 type="button"
+                disabled={camLoading}
                 onClick={toggleCamera}
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-bold text-slate-900 hover:border-teal-700"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-bold text-slate-900 hover:border-teal-700 disabled:opacity-60"
               >
                 {camActive ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
-                <span>{camActive ? 'Stop Camera' : 'Start Camera Mirror'}</span>
+                <span>
+                  {camLoading
+                    ? 'Starting AI Camera...'
+                    : camActive
+                    ? 'Stop Camera'
+                    : 'Start Hand-Sign Camera'}
+                </span>
               </button>
               {camActive && (
                 <button
