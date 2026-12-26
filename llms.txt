@@ -1,0 +1,9 @@
+# Sahara AI (saharaai.com)
+
+> Global Accessibility & Assistive Technology Platform combining free browser-based AI tools with curated specialized assistive hardware.
+
+## Core Capabilities
+- **AI Voice & Speech Bridge (AAC):** Instant multilingual Text-to-Speech communicator, quick-need emergency phrases, and optional camera preview for lip/gesture assistance.
+- **Live Hearing Captions:** Real-time speech-to-text captioning in English, Hindi, Spanish, and Arabic.
+- **Mobility & Daily Independence:** Stair/ramp accessibility checklist, balance & cane mode, and one-tap Web Audio SOS alert.
+- **Global Assistive Devices Store:** Curated specialized instruments often unavailable locally—such as Electrolarynx speech aids, ultrasonic smart canes, bone-conduction hearing amplifiers, stair-climbing walkers, and hands-free head/eye controllers.
