@@ -16,6 +16,8 @@ import {
   SkipBack,
   PenLine,
   Globe,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { type LangCode, VOICE_LANGUAGES } from '../data/catalog';
 import { ASSISTIVE_SCENARIOS } from '../data/scenarios';
@@ -54,6 +56,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const [camActive, setCamActive] = useState(false);
   const [camLoading, setCamLoading] = useState(false);
   const [camPaused, setCamPaused] = useState(false);
+  const [camExpanded, setCamExpanded] = useState(false);
   const [camError, setCamError] = useState<string | null>(null);
   const [voiceMode, setVoiceMode] = useState<'write' | 'speak' | 'both'>('both');
   const voiceModeRef = useRef<'write' | 'speak' | 'both'>('both');
@@ -69,6 +72,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const camBoxRef = useRef<HTMLDivElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const animRef = useRef<number | null>(null);
   const recognizerRef = useRef<GestureRecognizer | null>(null);
@@ -86,6 +90,12 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     fired: false,
   });
   const eyeClosedSinceRef = useRef<{ since: number; fired: boolean }>({ since: 0, fired: false });
+  const mouthStateRef = useRef<{ shape: string; since: number; fired: boolean; relaxedAt: number }>({
+    shape: '',
+    since: 0,
+    fired: false,
+    relaxedAt: 0,
+  });
   const spatialRef = useRef<{ shape: string; since: number; fired: boolean }>({
     shape: '',
     since: 0,
@@ -353,9 +363,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           }
           ctx.restore();
 
-          // 1. High-certainty Sign Language Check (score >= 0.72, 650ms + 8 steady frames)
+          // 1. Instant High-Certainty Sign Language Check (score >= 0.68, 320ms + 4 steady frames)
           const topGesture = results.gestures?.[0]?.[0];
-          const mpGesture = topGesture && topGesture.score >= 0.72 ? topGesture.categoryName : undefined;
+          const mpGesture = topGesture && topGesture.score >= 0.68 ? topGesture.categoryName : undefined;
           const handLm = results.landmarks?.[0];
           const classified = handLm ? classifyHandSign(handLm, mpGesture) : { letter: null, dailyKey: null, label: null };
 
@@ -367,17 +377,17 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             const now = Date.now();
             if (heldGestureRef.current.name !== matchToken) {
               heldGestureRef.current = { name: matchToken, since: now, frames: 1, fired: false };
-              setHoldProgress(15);
-              setDetectedZone(`Confirming: ${classified.label}...`);
+              setHoldProgress(25);
+              setDetectedZone(`Reading: ${classified.label}...`);
             } else {
               heldGestureRef.current.frames += 1;
               const elapsed = now - heldGestureRef.current.since;
-              const pct = Math.min(100, Math.round((elapsed / 650) * 100));
+              const pct = Math.min(100, Math.round((elapsed / 320) * 100));
               setHoldProgress(pct);
 
               if (
-                elapsed >= 650 &&
-                heldGestureRef.current.frames >= 8 &&
+                elapsed >= 320 &&
+                heldGestureRef.current.frames >= 4 &&
                 !heldGestureRef.current.fired
               ) {
                 heldGestureRef.current.fired = true;
@@ -420,6 +430,54 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               }
             } else {
               eyeClosedSinceRef.current = { since: 0, fired: false };
+            }
+
+            // Instant Silent Mouth-Shape Recognition (0.3s hold, strict relax-reset so it never repeats)
+            const p = getActivePhrases();
+            const pucker = getScore('mouthPucker');
+            const smile = (getScore('mouthSmileLeft') + getScore('mouthSmileRight')) / 2;
+            let mShape = '';
+            let mText = '';
+            if (jawOpen >= 0.36) {
+              mShape = 'Wide Open (Medical Help)';
+              mText = p.medical;
+            } else if (pucker >= 0.45 && jawOpen < 0.25) {
+              mShape = 'Round "Ooo" (Need Water)';
+              mText = p.water;
+            } else if (smile >= 0.48 && jawOpen < 0.22) {
+              mShape = 'Smile (Thank You)';
+              mText = p.thanks;
+            } else if (jawOpen >= 0.22 && jawOpen < 0.36) {
+              mShape = 'Mouth Moving (Hi / Attention)';
+              mText = p.hello || 'Hello!';
+            }
+
+            if (mShape && !matchToken && !isSpeakingRef.current) {
+              if (mouthStateRef.current.shape !== mShape && !mouthStateRef.current.fired) {
+                mouthStateRef.current = {
+                  shape: mShape,
+                  since: now,
+                  fired: false,
+                  relaxedAt: 0,
+                };
+              } else if (
+                mouthStateRef.current.shape === mShape &&
+                now - mouthStateRef.current.since >= 300 &&
+                !mouthStateRef.current.fired
+              ) {
+                mouthStateRef.current.fired = true;
+                setDetectedZone(`Mouth: ${mShape}`);
+                emitByMode(mText);
+              }
+            } else if (jawOpen < 0.1 && pucker < 0.25 && smile < 0.25) {
+              // Only reset lock after mouth is genuinely closed/relaxed for 350ms
+              if (mouthStateRef.current.relaxedAt === 0) {
+                mouthStateRef.current.relaxedAt = now;
+              } else if (now - mouthStateRef.current.relaxedAt >= 350) {
+                mouthStateRef.current = { shape: '', since: 0, fired: false, relaxedAt: 0 };
+              }
+            } else {
+              mouthStateRef.current.relaxedAt = 0;
             }
 
             // Spatial Body-Language: Thumb-to-Mouth (Drink Water), Fingers-to-Mouth (Eat Food), Hand-to-Ear (Music)
@@ -576,16 +634,35 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     if (camActive) {
       camPausedRef.current = false;
       setCamPaused(false);
-      setDetectedZone(`Mode: ${mode === 'write' ? 'Write Now' : mode === 'speak' ? 'Speak Now' : 'Both'} — Speak or show hand sign`);
+      setDetectedZone(`Mode: ${mode === 'write' ? 'Write Now' : mode === 'speak' ? 'Speak Now' : 'Both'} — Ready`);
       return;
     }
 
     if (camLoading) return;
     setCamError(null);
     setCamLoading(true);
-    setDetectedZone('Opening Camera & Voice AI...');
+    setDetectedZone('Opening Camera...');
+
     try {
+      // 1. Open webcam FIRST so video appears in <300ms with zero wait!
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+      camPausedRef.current = false;
+      setCamPaused(false);
+      setCamActive(true);
+      setCamLoading(false);
+      startLiveSpeechListener();
+
+      // 2. Load AI Hand + Face models asynchronously while camera is already live
       if (!recognizerRef.current || !faceLandmarkerRef.current) {
+        setDetectedZone('Camera Live! Loading AI Reader...');
         const vision = await FilesetResolver.forVisionTasks('./wasm');
         if (!recognizerRef.current) {
           try {
@@ -637,25 +714,29 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
         }
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-      camPausedRef.current = false;
-      setCamPaused(false);
-      setCamActive(true);
-      setDetectedZone('Listening & Watching — Speak or show hand sign');
+      setDetectedZone('AI Ready — Move mouth, show hand sign, or speak');
       startTrackingLoop();
-      startLiveSpeechListener();
     } catch {
-      setCamError('Please allow camera permission so Sahara AI can see your hand signs & face.');
-    } finally {
       setCamLoading(false);
+      setCamError('Please allow camera permission so Sahara AI can see your hand signs & mouth.');
+    }
+  };
+
+  const toggleMaximizeCamera = async () => {
+    const el = camBoxRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => {});
+      setCamExpanded(false);
+    } else if (el.requestFullscreen) {
+      try {
+        await el.requestFullscreen();
+        setCamExpanded(true);
+      } catch {
+        setCamExpanded((v) => !v);
+      }
+    } else {
+      setCamExpanded((v) => !v);
     }
   };
 
@@ -1088,7 +1169,12 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               </p>
             </div>
 
-            <div className="relative aspect-video overflow-hidden rounded-xl border border-slate-300 bg-slate-900 flex items-center justify-center">
+            <div
+              ref={camBoxRef}
+              className={`relative overflow-hidden rounded-xl border border-slate-300 bg-slate-900 flex items-center justify-center ${
+                camExpanded ? 'fixed inset-4 z-50 rounded-2xl shadow-2xl' : 'aspect-video'
+              }`}
+            >
               <video
                 ref={videoRef}
                 autoPlay
@@ -1102,6 +1188,21 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                   camActive ? 'block' : 'hidden'
                 }`}
               />
+
+              {/* Top-Right Maximize / Exit Fullscreen Button */}
+              <button
+                type="button"
+                onClick={toggleMaximizeCamera}
+                aria-label={camExpanded ? 'Exit Fullscreen' : 'Maximize Camera'}
+                title={camExpanded ? 'Exit Fullscreen' : 'Maximize Camera'}
+                className="absolute right-2.5 top-2.5 z-10 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950/75 text-white border border-white/25 hover:bg-teal-700 transition"
+              >
+                {camExpanded ? (
+                  <Minimize2 className="h-4 w-4" />
+                ) : (
+                  <Maximize2 className="h-4 w-4" />
+                )}
+              </button>
 
               {!camActive && (
                 <span className="px-4 text-center text-xs text-slate-300">
