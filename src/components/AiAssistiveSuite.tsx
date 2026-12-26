@@ -99,6 +99,8 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const fingerHistoryRef = useRef<{ x: number; t: number }[]>([]);
   const headHistoryRef = useRef<{ x: number; y: number; t: number }[]>([]);
   const lastNodShakeRef = useRef<number>(0);
+  const lastMouthActiveRef = useRef<number>(0);
+  const speechProcessingRef = useRef<boolean>(false);
   const spatialRef = useRef<{ shape: string; since: number; fired: boolean }>({
     shape: '',
     since: 0,
@@ -140,6 +142,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     voiceLangRef.current = code;
     const found = VOICE_LANGUAGES.find((v) => v.code === code) || VOICE_LANGUAGES[0];
     setMessage(found.phrases.water);
+    if (streamRef.current && !camPausedRef.current) {
+      startLiveSpeechListener();
+    }
   };
 
   const filteredScenarios = ASSISTIVE_SCENARIOS.filter(
@@ -401,7 +406,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           let handLabel = handLm ? 'Hand seen' : '—';
           const matchToken = classified.dailyKey;
 
-          if (matchToken && classified.label && !isSpeakingRef.current) {
+          if (matchToken && classified.label && !isSpeakingRef.current && !speechProcessingRef.current) {
             handLabel = classified.label;
             const now = Date.now();
             if (heldGestureRef.current.name !== matchToken) {
@@ -468,9 +473,12 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             const blinkR = getScore('eyeBlinkRight');
             const jawOpen = getScore('jawOpen');
             mouthPct = Math.min(100, Math.round(jawOpen * 160));
-
             const now = Date.now();
-            if (blinkL > 0.68 && blinkR > 0.68) {
+            if (jawOpen > 0.12) {
+              lastMouthActiveRef.current = now;
+            }
+
+            if (blinkL > 0.68 && blinkR > 0.68 && !speechProcessingRef.current) {
               eyeStatus = 'Eyes Closed...';
               if (eyeClosedSinceRef.current.since === 0) {
                 eyeClosedSinceRef.current = { since: now, fired: false };
@@ -497,17 +505,24 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               setDetectedZone(`Lips: ${viseme.label}`);
             }
 
-            // Deliberate Head Nod (Yes) / Head Shake (No) ONLY when mouth is closed/quiet (prevents false triggers while talking)
+            // Deliberate Head Nod (Yes) / Head Shake (No) ONLY when quiet for 2.5s+ (or in Auto-Scan), so talking NEVER triggers Yes/No
             const nosePt = faceResults?.faceLandmarks?.[0]?.[1];
-            if (nosePt && jawOpen < 0.14 && !isSpeakingRef.current) {
+            const isQuietLongEnough = now - lastMouthActiveRef.current > 2500;
+            if (
+              nosePt &&
+              jawOpen < 0.1 &&
+              !isSpeakingRef.current &&
+              !speechProcessingRef.current &&
+              (autoScanRef.current || isQuietLongEnough)
+            ) {
               headHistoryRef.current.push({ x: nosePt.x, y: nosePt.y, t: now });
               headHistoryRef.current = headHistoryRef.current.filter((p) => now - p.t < 850);
-              if (headHistoryRef.current.length >= 6 && now - lastNodShakeRef.current > 2800) {
+              if (headHistoryRef.current.length >= 6 && now - lastNodShakeRef.current > 3500) {
                 const xs = headHistoryRef.current.map((p) => p.x);
                 const ys = headHistoryRef.current.map((p) => p.y);
                 const dx = Math.max(...xs) - Math.min(...xs);
                 const dy = Math.max(...ys) - Math.min(...ys);
-                if (dy > 0.085 && dy > dx * 1.8) {
+                if (dy > 0.115 && dy > dx * 2.0) {
                   lastNodShakeRef.current = now;
                   headHistoryRef.current = [];
                   if (autoScanRef.current) {
@@ -516,7 +531,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     setDetectedZone('Head Nod -> Yes');
                     emitByMode(getDailyPhraseByKey('yes'));
                   }
-                } else if (dx > 0.095 && dx > dy * 1.8) {
+                } else if (dx > 0.125 && dx > dy * 2.0) {
                   lastNodShakeRef.current = now;
                   headHistoryRef.current = [];
                   setDetectedZone('Head Shake -> No');
@@ -620,6 +635,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       const commitSpoken = () => {
         if (idx <= lastFinalIdxRef.current) return;
         lastFinalIdxRef.current = idx;
+        speechProcessingRef.current = false;
         setSpeechProcessing(false);
         // Only auto-speak when confident; otherwise write/display cleanly without guessing aloud
         if (lastRes.isFinal && conf > 0 && conf < 0.65) {
@@ -641,6 +657,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       }
 
       if (!lastRes.isFinal) {
+        speechProcessingRef.current = true;
         setSpeechProcessing(true);
         setDetectedZone(`Listening: "${formatted}..."`);
         // Fast 650ms silence commit so it responds immediately when user stops speaking
@@ -651,9 +668,11 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       commitSpoken();
     };
     rec.onerror = () => {
+      speechProcessingRef.current = false;
       setSpeechProcessing(false);
     };
     rec.onend = () => {
+      speechProcessingRef.current = false;
       setSpeechProcessing(false);
       lastFinalIdxRef.current = -1;
       if (streamRef.current && !camPausedRef.current) {
