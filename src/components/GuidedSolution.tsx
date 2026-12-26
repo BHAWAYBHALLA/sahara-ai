@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   MessageSquareText,
   Ear,
@@ -35,17 +35,17 @@ const NEED_OPTIONS: {
   {
     id: 'speech',
     label: 'Speaking',
-    hint: 'Weak voice or post-surgery speech aid',
+    hint: 'Weak voice or post-surgery speech help',
     icon: MessageSquareText,
     toolTab: 'speech',
-    toolName: 'Free AI Voice Communicator',
-    toolDesc: 'Type or tap phrases to speak aloud clearly in seconds.',
+    toolName: 'Free Voice Communicator',
+    toolDesc: 'Tap big buttons or wave your hand to speak aloud clearly.',
     deviceId: 'electrolarynx-pro',
   },
   {
     id: 'hearing',
     label: 'Hearing',
-    hint: 'Follow conversations clearly',
+    hint: 'Read what people around you say',
     icon: Ear,
     toolTab: 'captions',
     toolName: 'Free Live Captions',
@@ -58,18 +58,18 @@ const NEED_OPTIONS: {
     hint: 'Balance support and stair safety',
     icon: Footprints,
     toolTab: 'mobility',
-    toolName: 'Free Daily Mobility & SOS Tool',
-    toolDesc: 'Stair/ramp checklist and 1-tap SOS attention tone.',
+    toolName: 'Free Safety & SOS Tool',
+    toolDesc: 'Simple daily safety checklist and loud SOS alarm.',
     deviceId: 'stair-assist-walker',
   },
   {
     id: 'vision',
     label: 'Vision',
-    hint: 'Safe navigation & Braille reading',
+    hint: 'Safe walking & Braille reading',
     icon: Eye,
     toolTab: 'speech',
     toolName: 'Free Audio Readout & SOS',
-    toolDesc: 'Voice readout and quick-tap emergency phrases.',
+    toolDesc: 'Clear voice readout and quick-tap emergency phrases.',
     deviceId: 'ultrasonic-smart-cane',
   },
   {
@@ -78,7 +78,7 @@ const NEED_OPTIONS: {
     hint: 'Use phone or laptop without hands',
     icon: Laptop,
     toolTab: 'speech',
-    toolName: 'Free Quick-Phrase Communicator',
+    toolName: 'Free Quick-Phrase Tool',
     toolDesc: '1-tap communication without heavy typing.',
     deviceId: 'head-mouse-nano',
   },
@@ -90,8 +90,6 @@ export const GuidedSolution: React.FC<GuidedSolutionProps> = ({
   onOpenTool,
   onRequestDevice,
 }) => {
-  const [step2Focused, setStep2Focused] = useState(false);
-
   const current = NEED_OPTIONS.find((n) => n.id === selectedNeed) || NEED_OPTIONS[0];
   const matchedDevice =
     ASSISTIVE_DEVICES.find((d) => d.id === current.deviceId) || ASSISTIVE_DEVICES[0];
@@ -104,21 +102,21 @@ export const GuidedSolution: React.FC<GuidedSolutionProps> = ({
     <div className="space-y-10">
       {/* STEP 1 */}
       <div className="space-y-4">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-400 text-xs font-extrabold text-slate-950">
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-extrabold text-white">
             1
           </span>
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-white">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
               Tap what feels hard today
             </h2>
-            <p className="text-xs sm:text-sm text-slate-400">
-              Just click 1 box below. We will show you the exact free tool and helpful device right below.
+            <p className="text-sm text-slate-600">
+              Click 1 box below. We will show you the exact free tool and helpful device right underneath.
             </p>
           </div>
         </div>
 
-        <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
           {NEED_OPTIONS.map((item) => {
             const Icon = item.icon;
             const active = item.id === selectedNeed;
@@ -126,24 +124,23 @@ export const GuidedSolution: React.FC<GuidedSolutionProps> = ({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  onSelectNeed(item.id);
-                  setStep2Focused(true);
-                }}
+                onClick={() => onSelectNeed(item.id)}
                 aria-pressed={active}
-                className={`group flex flex-col items-start rounded-2xl border p-4 text-left transition ${
+                className={`group flex flex-col items-start rounded-2xl border-2 p-5 text-left transition shadow-sm ${
                   active
-                    ? 'border-teal-400 bg-teal-400/10 ring-1 ring-teal-400/40'
-                    : 'border-slate-800/90 bg-slate-900/50 hover:border-slate-700 hover:bg-slate-900'
+                    ? 'border-teal-700 bg-teal-50 ring-2 ring-teal-700/20'
+                    : 'border-slate-200 bg-white hover:border-teal-600/60'
                 }`}
               >
                 <Icon
-                  className={`h-5 w-5 mb-3 ${
-                    active ? 'text-teal-400' : 'text-slate-400 group-hover:text-slate-200'
+                  className={`h-6 w-6 mb-3 ${
+                    active ? 'text-teal-700' : 'text-slate-600 group-hover:text-teal-700'
                   }`}
                 />
-                <span className="text-sm font-bold text-white">{item.label}</span>
-                <span className="mt-1 text-xs text-slate-400 leading-snug">{item.hint}</span>
+                <span className="text-base font-extrabold text-slate-900">{item.label}</span>
+                <span className="mt-1 text-xs sm:text-sm text-slate-600 leading-snug">
+                  {item.hint}
+                </span>
               </button>
             );
           })}
@@ -151,73 +148,73 @@ export const GuidedSolution: React.FC<GuidedSolutionProps> = ({
       </div>
 
       {/* STEP 2 */}
-      <div
-        className={`space-y-4 transition-opacity ${
-          step2Focused ? 'opacity-100' : 'opacity-95'
-        }`}
-      >
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-400 text-xs font-extrabold text-slate-950">
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-extrabold text-white">
             2
           </span>
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-white">
-              Here is your easy answer for <span className="text-teal-400">{current.label}</span>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              Your Easy Answer for <span className="text-teal-700">{current.label}</span>
             </h2>
-            <p className="text-xs sm:text-sm text-slate-400">
-              Click the green button on the left for our free tool, or check the device on the right.
+            <p className="text-sm text-slate-600">
+              Tap the green button on the left for our free tool, or check the helpful device on the right.
             </p>
           </div>
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
-          {/* Solution A: Free AI Tool */}
-          <div className="flex flex-col justify-between rounded-3xl border border-slate-800 bg-slate-900/60 p-6 space-y-5">
+          {/* Solution A: Free Tool */}
+          <div className="flex flex-col justify-between rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm space-y-5">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-400">
-                <Sparkles className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-teal-700">
+                <Sparkles className="h-4 w-4" />
                 Free Instant Tool
               </span>
-              <h3 className="text-xl font-bold text-white">{current.toolName}</h3>
-              <p className="text-sm text-slate-300 leading-relaxed">{current.toolDesc}</p>
+              <h3 className="text-xl font-extrabold text-slate-900">{current.toolName}</h3>
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                {current.toolDesc}
+              </p>
             </div>
 
             <a
               href="#ai-tools"
               onClick={() => onOpenTool(current.toolTab)}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-teal-400 px-5 py-3.5 text-sm font-bold text-slate-950 hover:bg-teal-300 transition"
+              className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 py-3.5 text-base font-bold text-white hover:bg-teal-800 transition"
             >
               <span>Use Free Tool Now</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-5 w-5" />
             </a>
           </div>
 
           {/* Solution B: Matched Hardware */}
-          <div className="flex flex-col justify-between rounded-3xl border border-slate-800 bg-slate-900/60 p-6 space-y-5">
+          <div className="flex flex-col justify-between rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm space-y-5">
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                  <CheckCircle2 className="h-4 w-4 text-teal-700" />
                   Recommended Device
                 </span>
-                <span className="text-base font-extrabold text-white">
+                <span className="text-lg font-extrabold text-slate-900">
                   ₹{Math.round(matchedDevice.priceUSD * 84).toLocaleString()}
-                  <span className="ml-1 text-xs font-normal text-slate-400">
+                  <span className="ml-1 text-xs font-medium text-slate-500">
                     (${matchedDevice.priceUSD})
                   </span>
                 </span>
               </div>
-              <h3 className="text-xl font-bold text-white">{matchedDevice.name}</h3>
-              <p className="text-sm text-slate-300 leading-relaxed">{matchedDevice.tagline}</p>
+              <h3 className="text-xl font-extrabold text-slate-900">{matchedDevice.name}</h3>
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                {matchedDevice.tagline}
+              </p>
             </div>
 
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={() => onRequestDevice(matchedDevice)}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-800 px-4 py-3.5 text-sm font-bold text-white hover:border-teal-400/60 transition"
+                className="inline-flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-slate-300 bg-slate-50 px-4 py-3 text-sm sm:text-base font-bold text-slate-900 hover:border-teal-700 transition"
               >
-                <ShoppingBag className="h-4 w-4 text-teal-400" />
+                <ShoppingBag className="h-4 w-4 text-teal-700" />
                 <span>Order / View Specs</span>
               </button>
               <a
@@ -225,7 +222,7 @@ export const GuidedSolution: React.FC<GuidedSolutionProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Ask about this device on WhatsApp"
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
+                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-sm sm:text-base font-bold text-white hover:bg-emerald-800 transition"
               >
                 <MessageCircle className="h-4 w-4" />
                 <span>WhatsApp</span>

@@ -196,30 +196,30 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 Math.abs(frame[i + 1] - prev[i + 1]) +
                 Math.abs(frame[i + 2] - prev[i + 2]);
 
-              if (diff > 75) {
+              if (diff > 55) {
                 if (y < H * 0.28) topDiff++;
                 else if (x < W * 0.28) leftDiff++;
                 else if (x > W * 0.72) rightDiff++;
-                else if (y > H * 0.45 && y < H * 0.78 && x > W * 0.35 && x < W * 0.65) {
+                else if (y > H * 0.42 && y < H * 0.8 && x > W * 0.32 && x < W * 0.68) {
                   centerDiff++;
                 }
               }
             }
           }
 
-          setLipMotionLevel(Math.min(100, Math.round((centerDiff / 45) * 100)));
+          setLipMotionLevel(Math.min(100, Math.round((centerDiff / 30) * 100)));
 
           const now = Date.now();
           let triggeredZone = '';
           let phrase = '';
 
-          if (topDiff > 60) {
+          if (topDiff > 42) {
             triggeredZone = 'top';
             phrase = QUICK_PHRASES[lang][3].text;
-          } else if (leftDiff > 60) {
+          } else if (leftDiff > 42) {
             triggeredZone = 'left';
             phrase = QUICK_PHRASES[lang][0].text;
-          } else if (rightDiff > 60) {
+          } else if (rightDiff > 42) {
             triggeredZone = 'right';
             phrase = QUICK_PHRASES[lang][4].text;
           }
@@ -380,27 +380,27 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   };
 
   return (
-    <div className="rounded-3xl border border-slate-800 bg-slate-900/75 p-4 sm:p-8 shadow-2xl">
+    <div className="rounded-3xl border-2 border-slate-200 bg-white p-5 sm:p-8 shadow-sm text-slate-900">
       {/* Simple 3-button switcher with clear explanations */}
       <div
         role="tablist"
         aria-label="Free Help Tools"
-        className="grid gap-2.5 sm:grid-cols-3 border-b border-slate-800 pb-5"
+        className="grid gap-3 sm:grid-cols-3 border-b border-slate-200 pb-5"
       >
         <button
           role="tab"
           aria-selected={activeTab === 'speech'}
           onClick={() => setActiveTab('speech')}
-          className={`flex items-center gap-3 rounded-2xl p-3.5 text-left transition ${
+          className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition ${
             activeTab === 'speech'
-              ? 'bg-teal-400 text-slate-950 font-bold'
-              : 'bg-slate-800/70 text-slate-200 hover:bg-slate-800'
+              ? 'border-teal-700 bg-teal-700 text-white font-bold shadow-sm'
+              : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-teal-600/50'
           }`}
         >
           <Volume2 className="h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
-            <div className="text-sm font-bold">Speak For Me</div>
-            <div className={`text-[11px] ${activeTab === 'speech' ? 'text-slate-900' : 'text-slate-400'}`}>
+            <div className="text-sm sm:text-base font-bold">Speak For Me</div>
+            <div className={`text-xs ${activeTab === 'speech' ? 'text-teal-50' : 'text-slate-600'}`}>
               Tap or wave to speak aloud
             </div>
           </div>
@@ -410,16 +410,16 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           role="tab"
           aria-selected={activeTab === 'captions'}
           onClick={() => setActiveTab('captions')}
-          className={`flex items-center gap-3 rounded-2xl p-3.5 text-left transition ${
+          className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition ${
             activeTab === 'captions'
-              ? 'bg-teal-400 text-slate-950 font-bold'
-              : 'bg-slate-800/70 text-slate-200 hover:bg-slate-800'
+              ? 'border-teal-700 bg-teal-700 text-white font-bold shadow-sm'
+              : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-teal-600/50'
           }`}
         >
           <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
-            <div className="text-sm font-bold">Read What People Say</div>
-            <div className={`text-[11px] ${activeTab === 'captions' ? 'text-slate-900' : 'text-slate-400'}`}>
+            <div className="text-sm sm:text-base font-bold">Read What People Say</div>
+            <div className={`text-xs ${activeTab === 'captions' ? 'text-teal-50' : 'text-slate-600'}`}>
               Big text for hearing help
             </div>
           </div>
@@ -429,16 +429,16 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           role="tab"
           aria-selected={activeTab === 'mobility'}
           onClick={() => setActiveTab('mobility')}
-          className={`flex items-center gap-3 rounded-2xl p-3.5 text-left transition ${
+          className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition ${
             activeTab === 'mobility'
-              ? 'bg-teal-400 text-slate-950 font-bold'
-              : 'bg-slate-800/70 text-slate-200 hover:bg-slate-800'
+              ? 'border-teal-700 bg-teal-700 text-white font-bold shadow-sm'
+              : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-teal-600/50'
           }`}
         >
           <Footprints className="h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
-            <div className="text-sm font-bold">Safety &amp; SOS Help</div>
-            <div className={`text-[11px] ${activeTab === 'mobility' ? 'text-slate-900' : 'text-slate-400'}`}>
+            <div className="text-sm sm:text-base font-bold">Safety &amp; SOS Help</div>
+            <div className={`text-xs ${activeTab === 'mobility' ? 'text-teal-50' : 'text-slate-600'}`}>
               Stair check &amp; emergency alarm
             </div>
           </div>
@@ -448,7 +448,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       {activeTab === 'speech' && (
         <div className="mt-6 grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-3 space-y-4">
-            <p className="text-sm font-semibold text-teal-300">
+            <p className="text-sm sm:text-base font-bold text-teal-800">
               Tap any big button below and your phone/computer will speak for you:
             </p>
 
@@ -461,28 +461,28 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     setMessage(p.text);
                     speakText(p.text);
                   }}
-                  className="rounded-2xl border border-teal-500/30 bg-teal-500/10 px-3 py-3 text-xs sm:text-sm font-bold text-teal-100 hover:bg-teal-500/25 transition text-center"
+                  className="min-h-[48px] rounded-2xl border-2 border-teal-200 bg-teal-50 px-3 py-3 text-sm font-bold text-teal-900 hover:bg-teal-100 transition text-center"
                 >
                   {p.label}
                 </button>
               ))}
             </div>
 
-            <label htmlFor="aac-input" className="block text-xs sm:text-sm font-medium text-slate-300 pt-1">
-              Or write your own message here:
+            <label htmlFor="aac-input" className="block text-sm font-semibold text-slate-800 pt-1">
+              Or write your own message here (1 line per sentence):
             </label>
             <textarea
               id="aac-input"
               rows={2}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              className="w-full rounded-2xl border border-slate-700 bg-slate-950 p-4 text-base sm:text-lg text-white placeholder-slate-500 focus:border-teal-400"
+              className="w-full rounded-2xl border-2 border-slate-300 bg-white p-4 text-base sm:text-lg text-slate-900 placeholder-slate-400 focus:border-teal-700"
               placeholder="Write here..."
             />
 
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <label htmlFor="speech-rate" className="text-xs text-slate-400">
+                <label htmlFor="speech-rate" className="text-xs sm:text-sm font-semibold text-slate-700">
                   Voice Speed: {speechRate.toFixed(2)}x
                 </label>
                 <input
@@ -493,7 +493,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                   step={0.05}
                   value={speechRate}
                   onChange={(e) => setSpeechRate(parseFloat(e.target.value))}
-                  className="accent-teal-400"
+                  className="accent-teal-700"
                 />
               </div>
 
@@ -501,9 +501,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 <button
                   type="button"
                   onClick={() => speakText(message)}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-teal-400 px-5 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-teal-300 transition"
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-teal-700 px-6 py-2.5 text-sm sm:text-base font-extrabold text-white hover:bg-teal-800 transition"
                 >
-                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  <Volume2 className="h-5 w-5" aria-hidden="true" />
                   <span>{isSpeaking && !isPaused ? 'Speaking...' : 'Speak All'}</span>
                 </button>
 
@@ -512,7 +512,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     <button
                       type="button"
                       onClick={togglePauseSpeech}
-                      className="inline-flex items-center gap-1.5 rounded-2xl border border-amber-400/50 bg-amber-400/15 px-4 py-2.5 text-sm font-bold text-amber-200 hover:bg-amber-400/25"
+                      className="inline-flex min-h-[48px] items-center gap-1.5 rounded-2xl border-2 border-amber-500 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-900 hover:bg-amber-100"
                     >
                       {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
                       <span>{isPaused ? 'Resume' : 'Pause'}</span>
@@ -520,7 +520,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     <button
                       type="button"
                       onClick={stopSpeaking}
-                      className="inline-flex items-center gap-1.5 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-sm font-bold text-rose-200 hover:bg-rose-500/25"
+                      className="inline-flex min-h-[48px] items-center gap-1.5 rounded-2xl border-2 border-rose-500 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-900 hover:bg-rose-100"
                     >
                       <Square className="h-4 w-4" aria-hidden="true" />
                       <span>Stop</span>
@@ -531,17 +531,17 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             </div>
 
             {/* Line-by-Line Stepper (No repeating loops) */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5 space-y-2.5">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-teal-300">
+                <span className="text-xs sm:text-sm font-bold text-teal-800">
                   Line-by-Line Control (Line {lines.length > 0 ? safeLineIdx + 1 : 0} of {lines.length})
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     disabled={safeLineIdx <= 0}
                     onClick={() => speakLineAt(safeLineIdx - 1)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-40"
                   >
                     <SkipBack className="h-3.5 w-3.5" />
                     <span>Prev</span>
@@ -550,7 +550,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     type="button"
                     disabled={lines.length === 0}
                     onClick={() => speakLineAt(safeLineIdx)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-teal-500/20 border border-teal-400/40 px-3 py-1.5 text-xs font-bold text-teal-200 hover:bg-teal-500/30 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-40"
                   >
                     <Play className="h-3.5 w-3.5" />
                     <span>Speak This Line</span>
@@ -559,7 +559,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     type="button"
                     disabled={safeLineIdx >= lines.length - 1}
                     onClick={() => speakLineAt(safeLineIdx + 1)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-40"
                   >
                     <span>Next</span>
                     <SkipForward className="h-3.5 w-3.5" />
@@ -567,37 +567,37 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 </div>
               </div>
               {lines.length > 0 && (
-                <p className="text-xs text-slate-300 bg-slate-900/90 rounded-xl px-3 py-2 border border-slate-800">
-                  Active line: <strong className="text-white">{lines[safeLineIdx]}</strong>
+                <p className="text-xs sm:text-sm text-slate-700 bg-white rounded-xl px-3.5 py-2.5 border border-slate-200">
+                  Active line: <strong className="text-slate-900">{lines[safeLineIdx]}</strong>
                 </p>
               )}
             </div>
           </div>
 
           {/* Real-Time Hand Wave & Lip Movement Camera Box */}
-          <div className="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-950 p-4 flex flex-col justify-between gap-3">
+          <div className="lg:col-span-2 rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 flex flex-col justify-between gap-3">
             <div>
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-400">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-800">
                   <Hand className="h-4 w-4" aria-hidden="true" />
                   Hand Wave &amp; Lip Tracker
                 </span>
-                <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={autoSpeakGesture}
                     onChange={() => setAutoSpeakGesture((v) => !v)}
-                    className="accent-teal-400"
+                    className="h-4 w-4 accent-teal-700"
                   />
                   Auto-Speak
                 </label>
               </div>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-slate-600">
                 Wave <strong>Left</strong> = Water/Help • Wave <strong>Right</strong> = Thank You • Wave <strong>Top</strong> = SOS
               </p>
             </div>
 
-            <div className="relative aspect-video overflow-hidden rounded-xl border border-slate-800 bg-slate-900 flex items-center justify-center">
+            <div className="relative aspect-video overflow-hidden rounded-xl border border-slate-300 bg-slate-900 flex items-center justify-center">
               <video
                 ref={videoRef}
                 autoPlay
@@ -608,54 +608,52 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               <canvas ref={canvasRef} className="hidden" />
 
               {camActive && (
-                <>
-                  <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 border border-teal-500/20 text-[10px] font-bold text-teal-200/80">
-                    <div className="col-span-3 flex items-start justify-center pt-1 bg-rose-500/10 border-b border-rose-400/20">
-                      TOP: SOS / HELP
-                    </div>
-                    <div className="flex items-center pl-1.5 bg-teal-500/10 border-r border-teal-400/20">
-                      LEFT: WATER
-                    </div>
-                    <div className="flex items-center justify-center text-center text-[9px] text-slate-300">
-                      MOUTH ZONE
-                    </div>
-                    <div className="flex items-center justify-end pr-1.5 bg-cyan-500/10 border-l border-cyan-400/20">
-                      RIGHT: THANKS
-                    </div>
-                    <div className="col-span-3" />
+                <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 border border-teal-400/30 text-[10px] font-bold text-white">
+                  <div className="col-span-3 flex items-start justify-center pt-1 bg-rose-600/25 border-b border-rose-400/40">
+                    TOP: SOS / HELP
                   </div>
-                </>
+                  <div className="flex items-center pl-1.5 bg-teal-600/25 border-r border-teal-400/40">
+                    LEFT: WATER
+                  </div>
+                  <div className="flex items-center justify-center text-center text-[9px] text-white/90">
+                    MOUTH ZONE
+                  </div>
+                  <div className="flex items-center justify-end pr-1.5 bg-cyan-600/25 border-l border-cyan-400/40">
+                    RIGHT: THANKS
+                  </div>
+                  <div className="col-span-3" />
+                </div>
               )}
 
               {!camActive && (
-                <span className="px-4 text-center text-xs text-slate-500">
-                  Camera is off. Tap the button below to turn on hand-wave &amp; lip tracking.
+                <span className="px-4 text-center text-xs text-slate-300">
+                  Camera is off. Tap Start Camera below to turn on hand-wave &amp; lip tracking.
                 </span>
               )}
             </div>
 
             {camActive && (
               <div className="space-y-1.5 text-xs">
-                <div className="flex items-center justify-between text-teal-300 font-semibold">
+                <div className="flex items-center justify-between text-teal-800 font-bold">
                   <span>{detectedZone}</span>
                   <span>Lip Motion: {lipMotionLevel}%</span>
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
                   <div
-                    className="h-full bg-teal-400 transition-all duration-150"
+                    className="h-full bg-teal-700 transition-all duration-150"
                     style={{ width: `${lipMotionLevel}%` }}
                   />
                 </div>
               </div>
             )}
 
-            {camError && <p className="text-xs text-amber-300">{camError}</p>}
+            {camError && <p className="text-xs font-semibold text-amber-800">{camError}</p>}
 
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={toggleCamera}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-100 hover:bg-slate-800"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-bold text-slate-900 hover:border-teal-700"
               >
                 {camActive ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
                 <span>{camActive ? 'Stop Camera' : 'Start Camera'}</span>
@@ -669,9 +667,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     setCamPaused(next);
                     setDetectedZone(next ? 'Tracking Paused' : 'Tracking Resumed');
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/25"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border-2 border-amber-500 bg-amber-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-amber-900 hover:bg-amber-100"
                 >
-                  {camPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                  {camPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
                   <span>{camPaused ? 'Resume' : 'Pause'}</span>
                 </button>
               )}
@@ -683,17 +681,17 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       {activeTab === 'captions' && (
         <div className="mt-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-slate-300">
+            <p className="text-sm sm:text-base text-slate-700">
               Tap <strong>Start Listening</strong> and place your phone near the person speaking. Their words will appear in big letters below:
             </p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={toggleCaptions}
-                className={`inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold transition ${
+                className={`inline-flex min-h-[48px] items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold transition ${
                   listening
-                    ? 'bg-rose-500 text-white hover:bg-rose-400'
-                    : 'bg-teal-400 text-slate-950 hover:bg-teal-300'
+                    ? 'bg-rose-600 text-white hover:bg-rose-700'
+                    : 'bg-teal-700 text-white hover:bg-teal-800'
                 }`}
               >
                 {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -702,7 +700,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               <button
                 type="button"
                 onClick={runCaptionDemo}
-                className="rounded-2xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-700"
+                className="min-h-[48px] rounded-2xl border-2 border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 hover:border-teal-700"
               >
                 See Example
               </button>
@@ -710,14 +708,14 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           </div>
 
           {captionError && (
-            <div role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+            <div role="alert" className="rounded-xl border border-amber-400 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-medium text-amber-900">
               {captionError}
             </div>
           )}
 
           <div
             aria-live="polite"
-            className="min-h-[160px] rounded-2xl border border-slate-700 bg-slate-950 p-6 text-xl sm:text-2xl font-semibold leading-relaxed text-white"
+            className="min-h-[160px] rounded-2xl border-2 border-slate-300 bg-slate-50 p-6 text-xl sm:text-2xl font-bold leading-relaxed text-slate-900"
           >
             {transcript}
           </div>
@@ -726,8 +724,8 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
       {activeTab === 'mobility' && (
         <div className="mt-6 grid gap-6 md:grid-cols-2">
-          <div className="rounded-2xl border border-slate-800 bg-slate-950 p-5 space-y-4">
-            <h3 className="text-base font-bold text-white">Simple Daily Safety Check</h3>
+          <div className="rounded-2xl border-2 border-slate-200 bg-slate-50 p-5 space-y-4">
+            <h3 className="text-base font-extrabold text-slate-900">Simple Daily Safety Check</h3>
             <div className="space-y-2.5">
               {[
                 { key: 'ramp', label: 'Check if a ramp or lift is available' },
@@ -737,7 +735,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               ].map((item) => (
                 <label
                   key={item.key}
-                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-sm text-slate-200 hover:border-teal-500/40"
+                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-sm font-semibold text-slate-800 hover:border-teal-600"
                 >
                   <input
                     type="checkbox"
@@ -745,11 +743,11 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     onChange={() =>
                       setMobilityChecks((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
                     }
-                    className="h-4 w-4 accent-teal-400"
+                    className="h-5 w-5 accent-teal-700"
                   />
                   <CheckCircle2
-                    className={`h-4 w-4 shrink-0 ${
-                      mobilityChecks[item.key] ? 'text-teal-400' : 'text-slate-600'
+                    className={`h-5 w-5 shrink-0 ${
+                      mobilityChecks[item.key] ? 'text-teal-700' : 'text-slate-300'
                     }`}
                     aria-hidden="true"
                   />
@@ -759,13 +757,13 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-5 flex flex-col justify-between gap-4">
+          <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 flex flex-col justify-between gap-4">
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-rose-300">
+              <div className="flex items-center gap-2 text-rose-800">
                 <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-                <h3 className="text-base font-bold">Emergency SOS Alarm</h3>
+                <h3 className="text-base font-extrabold">Emergency SOS Alarm</h3>
               </div>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs sm:text-sm text-rose-900">
                 Tap the red button below to play a loud attention sound if you need immediate help.
               </p>
               <label htmlFor="sos-card" className="sr-only">
@@ -776,17 +774,17 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 rows={2}
                 value={emergencyContact}
                 onChange={(e) => setEmergencyContact(e.target.value)}
-                className="w-full rounded-xl border border-rose-500/30 bg-slate-950 p-3 text-sm text-white"
+                className="w-full rounded-xl border-2 border-rose-300 bg-white p-3 text-sm font-semibold text-slate-900"
               />
             </div>
 
             <button
               type="button"
               onClick={toggleSos}
-              className={`w-full rounded-2xl px-5 py-3.5 text-sm font-extrabold transition ${
+              className={`min-h-[52px] w-full rounded-2xl px-5 py-3.5 text-sm sm:text-base font-extrabold transition ${
                 sosActive
-                  ? 'bg-rose-500 text-white animate-pulse'
-                  : 'bg-rose-500/25 text-rose-100 border border-rose-500/50 hover:bg-rose-500/40'
+                  ? 'bg-rose-700 text-white animate-pulse'
+                  : 'bg-rose-600 text-white hover:bg-rose-700'
               }`}
             >
               {sosActive ? 'TAP TO STOP ALARM' : 'PLAY LOUD SOS ALARM'}

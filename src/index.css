@@ -11,6 +11,8 @@
     min-height: 100dvh;
     overflow-x: clip;
     padding-bottom: env(safe-area-inset-bottom);
+    background-color: #faf9f6;
+    color: #0f172a;
   }
 
   h1, h2, h3, h4 {
@@ -18,8 +20,8 @@
   }
 
   :focus-visible {
-    outline: 3px solid #2dd4bf;
-    outline-offset: 2px;
+    outline: 3px solid #0f766e;
+    outline-offset: 3px;
   }
 }
 
@@ -28,8 +30,21 @@
   color: #ffffff !important;
 }
 
-.high-contrast-mode * {
+.high-contrast-mode section,
+.high-contrast-mode header,
+.high-contrast-mode footer,
+.high-contrast-mode article,
+.high-contrast-mode div[role="dialog"] {
+  background-color: #0a0a0a !important;
+  color: #ffffff !important;
   border-color: #facc15 !important;
+}
+
+.high-contrast-mode p,
+.high-contrast-mode span,
+.high-contrast-mode label,
+.high-contrast-mode li {
+  color: #f8fafc !important;
 }
 
 .reduce-motion * {
