@@ -579,6 +579,14 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 spatialText = isHi
                   ? 'मेरा गाने सुनने का मन कर रहा है, कृपया म्यूज़िक चला दें।'
                   : 'I would like to listen to some music, please.';
+              } else if (
+                mouthPt &&
+                hy > mouthPt.y + 0.16 &&
+                Math.abs(hx - mouthPt.x) < 0.14 &&
+                handLm[8].y > handLm[6].y
+              ) {
+                spatialKey = 'Pointing to Chest (Me / I)';
+                spatialText = isHi ? 'मैं।' : 'Me / I.';
               }
 
               if (spatialKey) {
