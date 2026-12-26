@@ -194,6 +194,23 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     };
   }, []);
 
+  const pickHumanVoice = (targetLang: string): SpeechSynthesisVoice | null => {
+    const voices = window.speechSynthesis.getVoices();
+    const langPrefix = targetLang.split('-')[0].toLowerCase();
+    const candidates = voices.filter(
+      (v) =>
+        v.lang.toLowerCase() === targetLang.toLowerCase() ||
+        v.lang.toLowerCase().startsWith(langPrefix)
+    );
+    if (candidates.length === 0) return null;
+    return (
+      candidates.find((v) => /natural|neural|online/i.test(v.name)) ||
+      candidates.find((v) => /google/i.test(v.name)) ||
+      candidates.find((v) => !v.localService) ||
+      candidates[0]
+    );
+  };
+
   const speakText = (textToSpeak: string) => {
     if (!('speechSynthesis' in window) || !textToSpeak.trim()) {
       return;
@@ -203,12 +220,10 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     const targetLang = voiceLangRef.current;
     const utter = new SpeechSynthesisUtterance(textToSpeak);
     utter.lang = targetLang;
-    const voices = window.speechSynthesis.getVoices();
-    const match =
-      voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase()) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(targetLang.split('-')[0].toLowerCase()));
-    if (match) utter.voice = match;
+    const bestVoice = pickHumanVoice(targetLang);
+    if (bestVoice) utter.voice = bestVoice;
     utter.rate = speechRate;
+    utter.pitch = 1.03;
     utter.onstart = () => {
       isSpeakingRef.current = true;
       setIsSpeaking(true);
@@ -283,27 +298,40 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   ): string => {
     const p = getActivePhrases();
     const isHi = voiceLangRef.current.startsWith('hi');
-    const extras: Record<'bye' | 'okay' | 'call' | 'bathroom' | 'food' | 'calm' | 'iloveyou', string> = {
-      bye: isHi ? 'अलविदा, फिर मिलेंगे! ध्यान रखिएगा।' : 'Goodbye! See you soon, take care.',
-      okay: isHi ? 'मैं ठीक हूँ, धन्यवाद।' : 'I am okay, thank you.',
-      call: isHi ? 'कृपया मेरे परिवार को कॉल करें।' : 'Please call my family or caregiver.',
-      bathroom: isHi ? 'मुझे वॉशरूम जाना है, कृपया रास्ता बताएं।' : 'I need to use the washroom, please help.',
-      food: isHi ? 'मुझे भूख लगी है, कृपया थोड़ा खाना दें।' : 'I am hungry, could I have some food?',
+    const extras: Record<'hello' | 'yes' | 'no' | 'bye' | 'okay' | 'call' | 'bathroom' | 'food' | 'calm' | 'iloveyou', string> = {
+      hello: isHi
+        ? 'नमस्ते! आपसे मिलकर बहुत अच्छा लगा। मैं सहारा एआई की मदद से बात कर रहा हूँ।'
+        : 'Hello! It is really nice to meet you. How are you doing today?',
+      yes: isHi
+        ? 'जी हाँ, बिल्कुल ठीक कहा आपने — समझने के लिए धन्यवाद।'
+        : 'Yes, that is right. Thank you for understanding.',
+      no: isHi
+        ? 'जी नहीं, अभी इसकी ज़रूरत नहीं है — धन्यवाद।'
+        : 'No, thank you — I do not need that right now.',
+      bye: isHi
+        ? 'अलविदा, फिर मिलेंगे! अपना ध्यान रखिएगा।'
+        : 'Goodbye! It was lovely talking with you, take care.',
+      okay: isHi
+        ? 'मैं बिल्कुल ठीक हूँ, पूछने के लिए धन्यवाद।'
+        : 'I am doing fine, thank you for asking.',
+      call: isHi
+        ? 'कृपया मेरे परिवार या केयरगिवर को अभी कॉल कर दें।'
+        : 'Could you please call my family member or caregiver?',
+      bathroom: isHi
+        ? 'मुझे वॉशरूम जाना है, कृपया मुझे नज़दीकी रास्ता दिखाएं।'
+        : 'I need to use the washroom, could you please help me find it?',
+      food: isHi
+        ? 'मुझे अभी भूख लगी है, क्या मुझे थोड़ा खाना मिल सकता है?'
+        : 'I am feeling hungry right now, could I please have something to eat?',
       calm: isHi
-        ? 'कृपया शांत रहें और सम्मान से बात करें।'
-        : 'Please stay calm and communicate respectfully.',
-      iloveyou: isHi ? 'मैं आपसे बहुत प्यार करता हूँ!' : 'I love you!',
+        ? 'कृपया शांत रहें और हम आराम से सम्मान के साथ बात करते हैं।'
+        : 'Please stay calm so we can communicate comfortably and respectfully.',
+      iloveyou: isHi
+        ? 'मैं आपसे बहुत प्यार करता हूँ और आपके साथ के लिए आभारी हूँ।'
+        : 'I love you, and I am truly grateful for your care and support.',
     };
-    if (
-      key === 'bye' ||
-      key === 'okay' ||
-      key === 'call' ||
-      key === 'bathroom' ||
-      key === 'food' ||
-      key === 'calm' ||
-      key === 'iloveyou'
-    ) {
-      return extras[key];
+    if (key in extras) {
+      return extras[key as keyof typeof extras];
     }
     return (p as any)[key] || p.hello || 'Hello!';
   };
@@ -609,7 +637,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 handLm[8].y > handLm[6].y
               ) {
                 spatialKey = 'Pointing to Chest (Me / I)';
-                spatialText = isHi ? 'मैं।' : 'Me / I.';
+                spatialText = isHi
+                  ? 'मैं अपनी बात कह रहा हूँ, कृपया ध्यान से सुनें।'
+                  : 'I am talking about myself — please listen to what I need.';
               }
 
               if (spatialKey) {
@@ -691,8 +721,8 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
         speechProcessingRef.current = true;
         setSpeechProcessing(true);
         setDetectedZone(`Listening: "${formatted}..."`);
-        // Fast 650ms silence commit so it responds immediately when user stops speaking
-        speechDebounceRef.current = window.setTimeout(commitSpoken, 650);
+        // Wait 1100ms of silence so user can speak complete sentences naturally without word-by-word cutoffs
+        speechDebounceRef.current = window.setTimeout(commitSpoken, 1100);
         return;
       }
 
