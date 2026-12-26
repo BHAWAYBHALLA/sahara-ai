@@ -70,6 +70,11 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     fired: false,
   });
   const eyeClosedSinceRef = useRef<{ since: number; fired: boolean }>({ since: 0, fired: false });
+  const mouthShapeRef = useRef<{ shape: string; since: number; fired: boolean }>({
+    shape: '',
+    since: 0,
+    fired: false,
+  });
   const noseHistoryRef = useRef<{ x: number; y: number; t: number }[]>([]);
   const lastHeadTriggerRef = useRef<number>(0);
 
@@ -223,11 +228,12 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
           ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-          // Draw mirrored hand landmarks
+          // Draw mirrored hand landmarks + key face (eyes & lips) landmarks
+          ctx.save();
+          ctx.scale(-1, 1);
+          ctx.translate(-canvas.width, 0);
+
           if (results.landmarks && results.landmarks.length > 0) {
-            ctx.save();
-            ctx.scale(-1, 1);
-            ctx.translate(-canvas.width, 0);
             ctx.fillStyle = '#0f766e';
             for (const hand of results.landmarks) {
               for (const pt of hand) {
@@ -236,8 +242,33 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 ctx.fill();
               }
             }
-            ctx.restore();
           }
+
+          if (faceResults?.faceLandmarks?.[0]) {
+            const face = faceResults.faceLandmarks[0];
+            // Key mouth & eye contour indices
+            const lipIndices = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 13, 14];
+            const eyeIndices = [33, 133, 159, 145, 362, 263, 386, 374];
+            ctx.fillStyle = '#0284c7';
+            for (const idx of lipIndices) {
+              const pt = face[idx];
+              if (pt) {
+                ctx.beginPath();
+                ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 2.8, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+            ctx.fillStyle = '#d97706';
+            for (const idx of eyeIndices) {
+              const pt = face[idx];
+              if (pt) {
+                ctx.beginPath();
+                ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 2.8, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+          ctx.restore();
 
           // 1. Hand Gesture Check (0.8s hold, no parrot repeat)
           const topGesture = results.gestures?.[0]?.[0];
@@ -282,6 +313,8 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             const blinkL = getScore('eyeBlinkLeft');
             const blinkR = getScore('eyeBlinkRight');
             const jawOpen = getScore('jawOpen');
+            const pucker = getScore('mouthPucker');
+            const smile = (getScore('mouthSmileLeft') + getScore('mouthSmileRight')) / 2;
             mouthPct = Math.min(100, Math.round(jawOpen * 160));
 
             const now = Date.now();
@@ -300,6 +333,35 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               }
             } else {
               eyeClosedSinceRef.current = { since: 0, fired: false };
+            }
+
+            // Silent Mouth-Shape Recognition (when voice cannot come out)
+            let mouthShape = '';
+            let mouthText = '';
+            if (jawOpen > 0.42) {
+              mouthShape = 'Wide Open ("Aaa")';
+              mouthText = QUICK_PHRASES[lang][3].text; // Pain / Medical help
+            } else if (pucker > 0.55 && jawOpen < 0.25) {
+              mouthShape = 'Round ("Ooo")';
+              mouthText = QUICK_PHRASES[lang][0].text; // Water / Help
+            } else if (smile > 0.55) {
+              mouthShape = 'Smile';
+              mouthText = QUICK_PHRASES[lang][4].text; // Thank you
+            }
+
+            if (mouthShape && !mapped) {
+              if (mouthShapeRef.current.shape !== mouthShape) {
+                mouthShapeRef.current = { shape: mouthShape, since: now, fired: false };
+              } else if (
+                now - mouthShapeRef.current.since >= 1000 &&
+                !mouthShapeRef.current.fired
+              ) {
+                mouthShapeRef.current.fired = true;
+                setDetectedZone(`Mouth Shape: ${mouthShape}`);
+                emitByMode(mouthText);
+              }
+            } else {
+              mouthShapeRef.current = { shape: '', since: 0, fired: false };
             }
           }
 
@@ -823,6 +885,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     <strong className="text-slate-900">{bodySignals.mouth}%</strong>
                   </div>
                 </div>
+                <p className="text-[11px] text-slate-600 leading-snug pt-0.5">
+                  <strong>Quick Signs:</strong> 1 Finger / "Ooo" = Water • Fist / Wide "Aaa" = Help • Smile / 2 Fingers = Thanks • Nod = Yes • Shake = No • Hold Eyes 1s = Attention
+                </p>
               </div>
             )}
 
