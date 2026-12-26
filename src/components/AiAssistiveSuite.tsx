@@ -10,6 +10,10 @@ import {
   CheckCircle2,
   Square,
   Hand,
+  Pause,
+  Play,
+  SkipForward,
+  SkipBack,
 } from 'lucide-react';
 import { type LangCode, QUICK_PHRASES } from '../data/catalog';
 
@@ -35,8 +39,11 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const [message, setMessage] = useState(QUICK_PHRASES[lang][0].text);
   const [speechRate, setSpeechRate] = useState(0.95);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [activeLineIdx, setActiveLineIdx] = useState(0);
 
   const [camActive, setCamActive] = useState(false);
+  const [camPaused, setCamPaused] = useState(false);
   const [camError, setCamError] = useState<string | null>(null);
   const [autoSpeakGesture, setAutoSpeakGesture] = useState(true);
   const [detectedZone, setDetectedZone] = useState<string>('Waiting for movement...');
@@ -48,6 +55,8 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const animRef = useRef<number | null>(null);
   const prevFrameRef = useRef<Uint8ClampedArray | null>(null);
   const lastTriggerRef = useRef<number>(0);
+  const lastZoneRef = useRef<string>('');
+  const camPausedRef = useRef<boolean>(false);
 
   // Live Captions (SpeechRecognition)
   const [listening, setListening] = useState(false);
@@ -97,13 +106,34 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       return;
     }
     window.speechSynthesis.cancel();
+    setIsPaused(false);
     const utter = new SpeechSynthesisUtterance(textToSpeak);
     utter.lang = SPEECH_LANG_MAP[lang];
     utter.rate = speechRate;
-    utter.onstart = () => setIsSpeaking(true);
-    utter.onend = () => setIsSpeaking(false);
-    utter.onerror = () => setIsSpeaking(false);
+    utter.onstart = () => {
+      setIsSpeaking(true);
+      setIsPaused(false);
+    };
+    utter.onend = () => {
+      setIsSpeaking(false);
+      setIsPaused(false);
+    };
+    utter.onerror = () => {
+      setIsSpeaking(false);
+      setIsPaused(false);
+    };
     window.speechSynthesis.speak(utter);
+  };
+
+  const togglePauseSpeech = () => {
+    if (!('speechSynthesis' in window)) return;
+    if (isPaused) {
+      window.speechSynthesis.resume();
+      setIsPaused(false);
+    } else if (isSpeaking) {
+      window.speechSynthesis.pause();
+      setIsPaused(true);
+    }
   };
 
   const stopSpeaking = () => {
@@ -111,6 +141,20 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       window.speechSynthesis.cancel();
     }
     setIsSpeaking(false);
+    setIsPaused(false);
+  };
+
+  const lines = message
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const safeLineIdx = lines.length > 0 ? Math.min(activeLineIdx, lines.length - 1) : 0;
+
+  const speakLineAt = (idx: number) => {
+    if (lines.length === 0) return;
+    const clamped = Math.max(0, Math.min(idx, lines.length - 1));
+    setActiveLineIdx(clamped);
+    speakText(lines[clamped]);
   };
 
   // Real-time frame-diff gesture & lip/face movement tracker on Canvas
@@ -128,7 +172,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
     const loop = () => {
       if (!videoRef.current || !streamRef.current) return;
-      if (video.readyState >= 2) {
+      if (!camPausedRef.current && video.readyState >= 2) {
         // Mirror horizontally for natural user experience
         ctx.save();
         ctx.scale(-1, 1);
@@ -166,28 +210,42 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           setLipMotionLevel(Math.min(100, Math.round((centerDiff / 45) * 100)));
 
           const now = Date.now();
-          if (now - lastTriggerRef.current > 2200) {
-            if (topDiff > 55) {
-              lastTriggerRef.current = now;
-              const phrase = QUICK_PHRASES[lang][3].text; // Medical / Help
-              setDetectedZone('Top Wave -> Help / Alert!');
-              setMessage(phrase);
-              if (autoSpeakGesture) speakText(phrase);
-            } else if (leftDiff > 55) {
-              lastTriggerRef.current = now;
-              const phrase = QUICK_PHRASES[lang][0].text; // Water / Help
-              setDetectedZone('Left Wave -> Water / Help');
-              setMessage(phrase);
-              if (autoSpeakGesture) speakText(phrase);
-            } else if (rightDiff > 55) {
-              lastTriggerRef.current = now;
-              const phrase = QUICK_PHRASES[lang][4].text; // Thank You
-              setDetectedZone('Right Wave -> Thank You');
-              setMessage(phrase);
-              if (autoSpeakGesture) speakText(phrase);
-            } else if (centerDiff > 28) {
-              setDetectedZone('Mouth / Face Movement Active');
-            }
+          let triggeredZone = '';
+          let phrase = '';
+
+          if (topDiff > 60) {
+            triggeredZone = 'top';
+            phrase = QUICK_PHRASES[lang][3].text;
+          } else if (leftDiff > 60) {
+            triggeredZone = 'left';
+            phrase = QUICK_PHRASES[lang][0].text;
+          } else if (rightDiff > 60) {
+            triggeredZone = 'right';
+            phrase = QUICK_PHRASES[lang][4].text;
+          }
+
+          // Never repeat the same zone continuously; require cooldown or zone change
+          if (
+            triggeredZone &&
+            (triggeredZone !== lastZoneRef.current || now - lastTriggerRef.current > 6000) &&
+            now - lastTriggerRef.current > 2500
+          ) {
+            lastTriggerRef.current = now;
+            lastZoneRef.current = triggeredZone;
+            setDetectedZone(
+              triggeredZone === 'top'
+                ? 'Top Wave -> Help / Alert!'
+                : triggeredZone === 'left'
+                ? 'Left Wave -> Water / Help'
+                : 'Right Wave -> Thank You'
+            );
+            setMessage(phrase);
+            if (autoSpeakGesture) speakText(phrase);
+          } else if (!triggeredZone && centerDiff > 28) {
+            lastZoneRef.current = '';
+            setDetectedZone('Mouth / Face Movement Active');
+          } else if (!triggeredZone && now - lastTriggerRef.current > 3000) {
+            lastZoneRef.current = '';
           }
         }
 
@@ -439,26 +497,80 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 />
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => speakText(message)}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-teal-400 px-6 py-3 text-sm font-extrabold text-slate-950 hover:bg-teal-300 transition"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-teal-400 px-5 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-teal-300 transition"
                 >
                   <Volume2 className="h-4 w-4" aria-hidden="true" />
-                  <span>{isSpeaking ? 'Speaking...' : 'Speak Now'}</span>
+                  <span>{isSpeaking && !isPaused ? 'Speaking...' : 'Speak All'}</span>
                 </button>
+
                 {isSpeaking && (
-                  <button
-                    type="button"
-                    onClick={stopSpeaking}
-                    className="inline-flex items-center gap-1.5 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-sm font-bold text-rose-200 hover:bg-rose-500/25"
-                  >
-                    <Square className="h-4 w-4" aria-hidden="true" />
-                    <span>Stop</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={togglePauseSpeech}
+                      className="inline-flex items-center gap-1.5 rounded-2xl border border-amber-400/50 bg-amber-400/15 px-4 py-2.5 text-sm font-bold text-amber-200 hover:bg-amber-400/25"
+                    >
+                      {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                      <span>{isPaused ? 'Resume' : 'Pause'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={stopSpeaking}
+                      className="inline-flex items-center gap-1.5 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-sm font-bold text-rose-200 hover:bg-rose-500/25"
+                    >
+                      <Square className="h-4 w-4" aria-hidden="true" />
+                      <span>Stop</span>
+                    </button>
+                  </>
                 )}
               </div>
+            </div>
+
+            {/* Line-by-Line Stepper (No repeating loops) */}
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-teal-300">
+                  Line-by-Line Control (Line {lines.length > 0 ? safeLineIdx + 1 : 0} of {lines.length})
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safeLineIdx <= 0}
+                    onClick={() => speakLineAt(safeLineIdx - 1)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                  >
+                    <SkipBack className="h-3.5 w-3.5" />
+                    <span>Prev</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={lines.length === 0}
+                    onClick={() => speakLineAt(safeLineIdx)}
+                    className="inline-flex items-center gap-1 rounded-xl bg-teal-500/20 border border-teal-400/40 px-3 py-1.5 text-xs font-bold text-teal-200 hover:bg-teal-500/30 disabled:opacity-40"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>Speak This Line</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safeLineIdx >= lines.length - 1}
+                    onClick={() => speakLineAt(safeLineIdx + 1)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                  >
+                    <span>Next</span>
+                    <SkipForward className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+              {lines.length > 0 && (
+                <p className="text-xs text-slate-300 bg-slate-900/90 rounded-xl px-3 py-2 border border-slate-800">
+                  Active line: <strong className="text-white">{lines[safeLineIdx]}</strong>
+                </p>
+              )}
             </div>
           </div>
 
@@ -539,14 +651,31 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
             {camError && <p className="text-xs text-amber-300">{camError}</p>}
 
-            <button
-              type="button"
-              onClick={toggleCamera}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-100 hover:bg-slate-800"
-            >
-              {camActive ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
-              <span>{camActive ? 'Turn Off Camera' : 'Start Camera Gesture Tracker'}</span>
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={toggleCamera}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-100 hover:bg-slate-800"
+              >
+                {camActive ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
+                <span>{camActive ? 'Stop Camera' : 'Start Camera'}</span>
+              </button>
+              {camActive && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !camPaused;
+                    camPausedRef.current = next;
+                    setCamPaused(next);
+                    setDetectedZone(next ? 'Tracking Paused' : 'Tracking Resumed');
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/25"
+                >
+                  {camPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                  <span>{camPaused ? 'Resume' : 'Pause'}</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
