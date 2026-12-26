@@ -539,28 +539,27 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             }
 
             // Live Viseme + Silent Mouth-to-Speak Trigger:
-            // When user moves mouth silently (jawOpen >= 0.22 for 250ms) and mic isn't picking up speech,
-            // it speaks/writes the active message ONCE per mouth-open cycle (resets cleanly when mouth closes).
+            // Lowered threshold (jawOpen >= 0.13 for 180ms) so subtle silent lip movement triggers reliably
             const viseme = classifyViseme(getScore);
             if (viseme.code !== 'REST' && !matchToken && !speechProcessingRef.current) {
               setDetectedZone(`Lips: ${viseme.label}`);
             }
 
-            if (jawOpen >= 0.22 && !matchToken && !speechProcessingRef.current && !isSpeakingRef.current) {
+            if (jawOpen >= 0.13 && !matchToken && !speechProcessingRef.current && !isSpeakingRef.current) {
               if (!mouthTriggerRef.current.fired) {
                 if (mouthTriggerRef.current.since === 0) {
                   mouthTriggerRef.current = { since: now, fired: false, relaxedAt: 0 };
-                } else if (now - mouthTriggerRef.current.since >= 250) {
+                } else if (now - mouthTriggerRef.current.since >= 180) {
                   mouthTriggerRef.current.fired = true;
                   const activeText = messageRef.current.trim() || getActivePhrases().hello || 'Hello!';
-                  setDetectedZone(`Mouth Trigger -> ${viseme.label}`);
+                  setDetectedZone(`Mouth Moving -> Speaking`);
                   emitByMode(activeText, true);
                 }
               }
-            } else if (jawOpen < 0.12) {
+            } else if (jawOpen < 0.07) {
               if (mouthTriggerRef.current.relaxedAt === 0) {
                 mouthTriggerRef.current.relaxedAt = now;
-              } else if (now - mouthTriggerRef.current.relaxedAt >= 250) {
+              } else if (now - mouthTriggerRef.current.relaxedAt >= 200) {
                 mouthTriggerRef.current = { since: 0, fired: false, relaxedAt: 0 };
               }
             } else {
@@ -755,6 +754,17 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const openCameraInMode = async (mode: 'write' | 'speak' | 'both') => {
     setVoiceMode(mode);
     voiceModeRef.current = mode;
+
+    // Unlock browser speechSynthesis inside direct user click so requestAnimationFrame triggers are never blocked
+    if ('speechSynthesis' in window) {
+      try {
+        const unlock = new SpeechSynthesisUtterance(' ');
+        unlock.volume = 0;
+        window.speechSynthesis.speak(unlock);
+      } catch {
+        // ignore
+      }
+    }
 
     // If camera is already active, just switch mode and unpause
     if (camActive) {
