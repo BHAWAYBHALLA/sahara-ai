@@ -18,6 +18,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { type LangCode, VOICE_LANGUAGES } from '../data/catalog';
+import { classifyHandSign } from '../utils/signClassifier';
 
 interface AiAssistiveSuiteProps {
   lang: LangCode;
@@ -55,6 +56,8 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const [camError, setCamError] = useState<string | null>(null);
   const [voiceMode, setVoiceMode] = useState<'write' | 'speak' | 'both'>('both');
   const voiceModeRef = useRef<'write' | 'speak' | 'both'>('both');
+  const [signMode, setSignMode] = useState<'daily' | 'spell'>('daily');
+  const signModeRef = useRef<'daily' | 'spell'>('daily');
   const [detectedZone, setDetectedZone] = useState<string>('Tap Write, Speak, or Both to open camera');
   const [holdProgress, setHoldProgress] = useState<number>(0);
   const [speechProcessing, setSpeechProcessing] = useState<boolean>(false);
@@ -198,17 +201,21 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const getActivePhrases = () =>
     (VOICE_LANGUAGES.find((v) => v.code === voiceLangRef.current) || VOICE_LANGUAGES[0]).phrases;
 
-  const getGesturePhraseMap = (): Record<string, { label: string; text: string }> => {
+  const getDailyPhraseByKey = (
+    key: 'hello' | 'water' | 'thanks' | 'ramp' | 'medical' | 'yes' | 'no' | 'okay' | 'call' | 'bathroom'
+  ): string => {
     const p = getActivePhrases();
-    return {
-      Open_Palm: { label: 'Open Hand / Wave (Hello)', text: p.hello || 'Hello!' },
-      Pointing_Up: { label: '1 Finger Up (Water)', text: p.water },
-      Victory: { label: '2 Fingers (Thanks)', text: p.thanks },
-      Closed_Fist: { label: 'Closed Fist (Medical)', text: p.medical },
-      ILoveYou: { label: '3 Fingers (Ramp/Lift)', text: p.ramp },
-      Thumb_Up: { label: 'Thumbs Up (Yes)', text: p.yes },
-      Thumb_Down: { label: 'Thumbs Down (No)', text: p.no },
+    const extras: Record<'okay' | 'call' | 'bathroom', string> = {
+      okay: voiceLangRef.current.startsWith('hi') ? 'मैं ठीक हूँ, धन्यवाद।' : 'I am okay, thank you.',
+      call: voiceLangRef.current.startsWith('hi')
+        ? 'कृपया मेरे परिवार को कॉल करें।'
+        : 'Please call my family or caregiver.',
+      bathroom: voiceLangRef.current.startsWith('hi')
+        ? 'कृपया बाथरूम का रास्ता बताएं।'
+        : 'Could you guide me to the accessible restroom?',
     };
+    if (key === 'okay' || key === 'call' || key === 'bathroom') return extras[key];
+    return (p as any)[key] || p.hello || 'Hello!';
   };
 
   const emitByMode = (text: string) => {
@@ -292,21 +299,23 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           }
           ctx.restore();
 
-          // 1. Hand Gesture Check (1.0s intentional hold, no parrot repeat)
+          // 1. 21-Landmark Sign Language & A-Z Fingerspelling Check (1.0s hold, no repeat)
           const topGesture = results.gestures?.[0]?.[0];
-          const gestureName = topGesture?.categoryName || '';
-          const score = topGesture?.score || 0;
-          const mapped = getGesturePhraseMap()[gestureName];
+          const mpGesture = topGesture && topGesture.score >= 0.6 ? topGesture.categoryName : undefined;
+          const handLm = results.landmarks?.[0];
+          const classified = handLm ? classifyHandSign(handLm, mpGesture) : { letter: null, dailyKey: null, label: null };
 
-          let handLabel = results.landmarks?.length ? 'Hand seen' : '—';
+          let handLabel = handLm ? 'Hand seen' : '—';
+          const isSpell = signModeRef.current === 'spell';
+          const matchToken = isSpell ? classified.letter : classified.dailyKey;
 
-          if (mapped && score >= 0.6) {
-            handLabel = mapped.label;
+          if (matchToken && classified.label) {
+            handLabel = classified.label;
             const now = Date.now();
-            if (heldGestureRef.current.name !== gestureName) {
-              heldGestureRef.current = { name: gestureName, since: now, fired: false };
+            if (heldGestureRef.current.name !== matchToken) {
+              heldGestureRef.current = { name: matchToken, since: now, fired: false };
               setHoldProgress(10);
-              setDetectedZone(`Holding: ${mapped.label}...`);
+              setDetectedZone(`Holding: ${classified.label}...`);
             } else {
               const elapsed = now - heldGestureRef.current.since;
               const pct = Math.min(100, Math.round((elapsed / 1000) * 100));
@@ -314,8 +323,19 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
               if (elapsed >= 1000 && !heldGestureRef.current.fired) {
                 heldGestureRef.current.fired = true;
-                setDetectedZone(`Hand Sign: ${mapped.label}`);
-                emitByMode(mapped.text);
+                if (isSpell && classified.letter) {
+                  setDetectedZone(`Spelled Letter: ${classified.letter}`);
+                  const mode = voiceModeRef.current;
+                  if (mode === 'write' || mode === 'both') {
+                    setMessage((prev) => `${prev}${classified.letter}`);
+                  }
+                  if (mode === 'speak' || mode === 'both') {
+                    speakText(classified.letter);
+                  }
+                } else if (classified.dailyKey) {
+                  setDetectedZone(`Sign: ${classified.label}`);
+                  emitByMode(getDailyPhraseByKey(classified.dailyKey));
+                }
               }
             }
           } else {
@@ -826,10 +846,39 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           {/* Direct Camera + Mode Controls (Click Write Now, Speak Now, or Both -> Camera Opens Immediately) */}
           <div className="lg:col-span-2 rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 flex flex-col justify-between gap-3">
             <div className="space-y-2.5">
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-800">
-                <Hand className="h-4 w-4" aria-hidden="true" />
-                Tap Any Mode to Open Camera:
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-800">
+                  <Hand className="h-4 w-4" aria-hidden="true" />
+                  Tap Any Mode to Open Camera:
+                </span>
+                <div className="inline-flex rounded-xl border border-slate-300 bg-white p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSignMode('daily');
+                      signModeRef.current = 'daily';
+                    }}
+                    className={`rounded-lg px-2.5 py-1 transition ${
+                      signMode === 'daily' ? 'bg-teal-700 text-white' : 'text-slate-700'
+                    }`}
+                  >
+                    Daily Signs
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSignMode('spell');
+                      signModeRef.current = 'spell';
+                      setMessage('');
+                    }}
+                    className={`rounded-lg px-2.5 py-1 transition ${
+                      signMode === 'spell' ? 'bg-teal-700 text-white' : 'text-slate-700'
+                    }`}
+                  >
+                    A–Z Spell
+                  </button>
+                </div>
+              </div>
 
               <div className="grid grid-cols-3 gap-2" role="group" aria-label="Camera Gesture Mode">
                 <button
@@ -955,7 +1004,15 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-snug pt-0.5">
-                  <strong>Common-Sense Signs (Hold 1s):</strong> Open Hand / Wave = Hello • Thumbs Up = Yes • Thumbs Down = No • 1 Finger = Water • 2 Fingers = Thanks • Fist = Medical • Hold Eyes 1.2s = Help
+                  {signMode === 'spell' ? (
+                    <>
+                      <strong>A–Z Sign Spelling (Hold 1s):</strong> Recognizes A, B, C, D, F, I, L, O, S, U, V, W, Y handshapes and builds your custom word letter-by-letter.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Daily Sign Language (Hold 1s):</strong> Open Hand = Hello • Thumbs Up = Yes • Down = No • 1 Finger = Water • 2 = Thanks • 3 = Lift • 4 = Restroom • OK = Fine • Call (Thumb+Pinky) = Family • Fist = Medical • Hold Eyes 1.2s = Help
+                    </>
+                  )}
                 </p>
               </div>
             )}
