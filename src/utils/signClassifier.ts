@@ -30,6 +30,7 @@ export function classifyHandSign(
     | 'okay'
     | 'call'
     | 'bathroom'
+    | 'food'
     | null;
   label: string | null;
 } {
@@ -107,11 +108,11 @@ export function classifyHandSign(
       : { letter: 'K', dailyKey: 'thanks', label: 'Letter K' };
   }
 
-  // "J" vs "I" (Pinky only up/sideways)
+  // "I" / Pinky only up -> Food / Hungry
   if (!thumbOut && !indexUp && !middleUp && !ringUp && pinkyUp) {
     return pinkyHorizontal
-      ? { letter: 'J', dailyKey: null, label: 'Letter J' }
-      : { letter: 'I', dailyKey: null, label: 'Letter I' };
+      ? { letter: 'J', dailyKey: 'food', label: 'Letter J / Hungry' }
+      : { letter: 'I', dailyKey: 'food', label: 'Pinky Up (Food) / Letter I' };
   }
 
   // "Q" vs "G" vs "Z" vs "D" (Index only up)

@@ -76,6 +76,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const camPausedRef = useRef<boolean>(false);
   const isSpeakingRef = useRef<boolean>(false);
   const lastFinalIdxRef = useRef<number>(-1);
+  const speechDebounceRef = useRef<number | null>(null);
   const voiceRecRef = useRef<any>(null);
   const heldGestureRef = useRef<{ name: string; since: number; fired: boolean }>({
     name: '',
@@ -83,6 +84,11 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     fired: false,
   });
   const eyeClosedSinceRef = useRef<{ since: number; fired: boolean }>({ since: 0, fired: false });
+  const mouthShapeRef = useRef<{ shape: string; since: number; fired: boolean }>({
+    shape: '',
+    since: 0,
+    fired: false,
+  });
 
   // Live Captions (SpeechRecognition)
   const [listening, setListening] = useState(false);
@@ -209,19 +215,30 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     (VOICE_LANGUAGES.find((v) => v.code === voiceLangRef.current) || VOICE_LANGUAGES[0]).phrases;
 
   const getDailyPhraseByKey = (
-    key: 'hello' | 'water' | 'thanks' | 'ramp' | 'medical' | 'yes' | 'no' | 'okay' | 'call' | 'bathroom'
+    key:
+      | 'hello'
+      | 'water'
+      | 'thanks'
+      | 'ramp'
+      | 'medical'
+      | 'yes'
+      | 'no'
+      | 'okay'
+      | 'call'
+      | 'bathroom'
+      | 'food'
   ): string => {
     const p = getActivePhrases();
-    const extras: Record<'okay' | 'call' | 'bathroom', string> = {
-      okay: voiceLangRef.current.startsWith('hi') ? 'मैं ठीक हूँ, धन्यवाद।' : 'I am okay, thank you.',
-      call: voiceLangRef.current.startsWith('hi')
-        ? 'कृपया मेरे परिवार को कॉल करें।'
-        : 'Please call my family or caregiver.',
-      bathroom: voiceLangRef.current.startsWith('hi')
-        ? 'कृपया बाथरूम का रास्ता बताएं।'
-        : 'Could you guide me to the accessible restroom?',
+    const isHi = voiceLangRef.current.startsWith('hi');
+    const extras: Record<'okay' | 'call' | 'bathroom' | 'food', string> = {
+      okay: isHi ? 'मैं ठीक हूँ, धन्यवाद।' : 'I am okay, thank you.',
+      call: isHi ? 'कृपया मेरे परिवार को कॉल करें।' : 'Please call my family or caregiver.',
+      bathroom: isHi ? 'मुझे वॉशरूम जाना है, कृपया रास्ता बताएं।' : 'I need to use the washroom, please help.',
+      food: isHi ? 'मुझे भूख लगी है, कृपया थोड़ा खाना दें।' : 'I am hungry, could I have some food?',
     };
-    if (key === 'okay' || key === 'call' || key === 'bathroom') return extras[key];
+    if (key === 'okay' || key === 'call' || key === 'bathroom' || key === 'food') {
+      return extras[key];
+    }
     return (p as any)[key] || p.hello || 'Hello!';
   };
 
@@ -321,14 +338,14 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             const now = Date.now();
             if (heldGestureRef.current.name !== matchToken) {
               heldGestureRef.current = { name: matchToken, since: now, fired: false };
-              setHoldProgress(10);
+              setHoldProgress(20);
               setDetectedZone(`Holding: ${classified.label}...`);
             } else {
               const elapsed = now - heldGestureRef.current.since;
-              const pct = Math.min(100, Math.round((elapsed / 1000) * 100));
+              const pct = Math.min(100, Math.round((elapsed / 450) * 100));
               setHoldProgress(pct);
 
-              if (elapsed >= 1000 && !heldGestureRef.current.fired) {
+              if (elapsed >= 450 && !heldGestureRef.current.fired) {
                 heldGestureRef.current.fired = true;
                 if (isSpell && classified.letter) {
                   setDetectedZone(`Spelled Letter: ${classified.letter}`);
@@ -350,7 +367,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             setHoldProgress(0);
           }
 
-          // 2. Face: Eye-Hold (1.2s) & Live Mouth Activity % (no false Smile/Head-Nod spam while speaking!)
+          // 2. Face: Eye-Hold (1.0s) & Silent Mouth-Shape (Wide Open = Medical, Round "Ooo" = Water)
           let eyeStatus = 'Open';
           let mouthPct = 0;
 
@@ -362,6 +379,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             const blinkL = getScore('eyeBlinkLeft');
             const blinkR = getScore('eyeBlinkRight');
             const jawOpen = getScore('jawOpen');
+            const pucker = getScore('mouthPucker');
             mouthPct = Math.min(100, Math.round(jawOpen * 160));
 
             const now = Date.now();
@@ -370,16 +388,39 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               if (eyeClosedSinceRef.current.since === 0) {
                 eyeClosedSinceRef.current = { since: now, fired: false };
               } else if (
-                now - eyeClosedSinceRef.current.since >= 1200 &&
+                now - eyeClosedSinceRef.current.since >= 1000 &&
                 !eyeClosedSinceRef.current.fired
               ) {
                 eyeClosedSinceRef.current.fired = true;
                 eyeStatus = 'Eye-Hold Signal!';
-                setDetectedZone('Eye-Hold Signal -> Need Help');
+                setDetectedZone('Eye-Hold -> Need Help');
                 emitByMode(QUICK_PHRASE_EYE_HELP());
               }
             } else {
               eyeClosedSinceRef.current = { since: 0, fired: false };
+            }
+
+            // Silent mouth-shape support (only when no hand sign is held, 0.7s hold)
+            let mShape = '';
+            let mText = '';
+            if (jawOpen > 0.48) {
+              mShape = 'Wide Open (Help)';
+              mText = getActivePhrases().medical;
+            } else if (pucker > 0.62 && jawOpen < 0.22) {
+              mShape = 'Round "Ooo" (Water)';
+              mText = getActivePhrases().water;
+            }
+
+            if (mShape && !matchToken) {
+              if (mouthShapeRef.current.shape !== mShape) {
+                mouthShapeRef.current = { shape: mShape, since: now, fired: false };
+              } else if (now - mouthShapeRef.current.since >= 700 && !mouthShapeRef.current.fired) {
+                mouthShapeRef.current.fired = true;
+                setDetectedZone(`Mouth: ${mShape}`);
+                emitByMode(mText);
+              }
+            } else {
+              mouthShapeRef.current = { shape: '', since: 0, fired: false };
             }
           }
 
@@ -408,7 +449,6 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     rec.continuous = true;
     rec.interimResults = true;
     rec.onresult = (event: any) => {
-      // Ignore while paused or while Sahara AI itself is speaking aloud (prevents echo loop)
       if (camPausedRef.current || isSpeakingRef.current) return;
 
       const idx = event.results.length - 1;
@@ -417,24 +457,33 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       if (!spoken) return;
       const formatted = spoken.charAt(0).toUpperCase() + spoken.slice(1);
 
+      const commitSpoken = () => {
+        if (idx <= lastFinalIdxRef.current) return;
+        lastFinalIdxRef.current = idx;
+        setSpeechProcessing(false);
+        setDetectedZone(`Understood: "${formatted}"`);
+        const mode = voiceModeRef.current;
+        if (mode === 'write' || mode === 'both') {
+          setMessage(formatted);
+        }
+        if (mode === 'speak' || mode === 'both') {
+          speakText(formatted);
+        }
+      };
+
+      if (speechDebounceRef.current) {
+        window.clearTimeout(speechDebounceRef.current);
+      }
+
       if (!lastRes.isFinal) {
         setSpeechProcessing(true);
         setDetectedZone(`Listening: "${formatted}..."`);
+        // Fast 650ms silence commit so it responds immediately when user stops speaking
+        speechDebounceRef.current = window.setTimeout(commitSpoken, 650);
         return;
       }
 
-      if (idx <= lastFinalIdxRef.current) return;
-      lastFinalIdxRef.current = idx;
-
-      setSpeechProcessing(false);
-      setDetectedZone(`Understood: "${formatted}"`);
-      const mode = voiceModeRef.current;
-      if (mode === 'write' || mode === 'both') {
-        setMessage(formatted);
-      }
-      if (mode === 'speak' || mode === 'both') {
-        speakText(formatted);
-      }
+      commitSpoken();
     };
     rec.onerror = () => {
       setSpeechProcessing(false);
@@ -477,30 +526,55 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     try {
       if (!recognizerRef.current || !faceLandmarkerRef.current) {
         const vision = await FilesetResolver.forVisionTasks(
-          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm'
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm'
         );
         if (!recognizerRef.current) {
-          recognizerRef.current = await GestureRecognizer.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath:
-                'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
-              delegate: 'GPU',
-            },
-            runningMode: 'VIDEO',
-            numHands: 1,
-          });
+          try {
+            recognizerRef.current = await GestureRecognizer.createFromOptions(vision, {
+              baseOptions: {
+                modelAssetPath:
+                  'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
+                delegate: 'GPU',
+              },
+              runningMode: 'VIDEO',
+              numHands: 1,
+            });
+          } catch {
+            recognizerRef.current = await GestureRecognizer.createFromOptions(vision, {
+              baseOptions: {
+                modelAssetPath:
+                  'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
+                delegate: 'CPU',
+              },
+              runningMode: 'VIDEO',
+              numHands: 1,
+            });
+          }
         }
         if (!faceLandmarkerRef.current) {
-          faceLandmarkerRef.current = await FaceLandmarker.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath:
-                'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
-              delegate: 'GPU',
-            },
-            outputFaceBlendshapes: true,
-            runningMode: 'VIDEO',
-            numFaces: 1,
-          });
+          try {
+            faceLandmarkerRef.current = await FaceLandmarker.createFromOptions(vision, {
+              baseOptions: {
+                modelAssetPath:
+                  'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+                delegate: 'GPU',
+              },
+              outputFaceBlendshapes: true,
+              runningMode: 'VIDEO',
+              numFaces: 1,
+            });
+          } catch {
+            faceLandmarkerRef.current = await FaceLandmarker.createFromOptions(vision, {
+              baseOptions: {
+                modelAssetPath:
+                  'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+                delegate: 'CPU',
+              },
+              outputFaceBlendshapes: true,
+              runningMode: 'VIDEO',
+              numFaces: 1,
+            });
+          }
         }
       }
 
@@ -1029,7 +1103,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     </>
                   ) : (
                     <>
-                      <strong>Daily Sign Language (Hold 1s):</strong> Open Hand = Hello • Thumbs Up = Yes • Down = No • 1 Finger = Water • 2 = Thanks • 3 = Lift • 4 = Restroom • OK = Fine • Call = Family • Fist = Medical
+                      <strong>Daily Signs (0.45s Hold):</strong> Open Hand = Hello • 1 = Water • 2 = Thanks • 3 = Lift • 4 = Washroom • Pinky = Food • OK = Fine • Call = Family • Fist = Medical • Up/Down = Yes/No
                     </>
                   )}
                 </p>
