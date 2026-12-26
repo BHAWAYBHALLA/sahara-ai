@@ -122,8 +122,10 @@ export function App() {
               3
             </span>
             <div>
-              <h2 className="text-lg sm:text-xl font-bold text-white">{copy.suiteTitle}</h2>
-              <p className="text-xs sm:text-sm text-slate-400">{copy.suiteSubtitle}</p>
+              <h2 className="text-lg sm:text-xl font-bold text-white">Try Your Free Help Tool Here</h2>
+              <p className="text-xs sm:text-sm text-slate-400">
+                No login needed. Tap any big button to speak, read live words, or play an SOS alarm.
+              </p>
             </div>
           </div>
 

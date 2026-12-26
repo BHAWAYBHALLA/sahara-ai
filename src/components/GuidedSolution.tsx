@@ -108,9 +108,14 @@ export const GuidedSolution: React.FC<GuidedSolutionProps> = ({
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-400 text-xs font-extrabold text-slate-950">
             1
           </span>
-          <h2 className="text-lg sm:text-xl font-bold text-white">
-            Choose what you need help with
-          </h2>
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-white">
+              Tap what feels hard today
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400">
+              Just click 1 box below. We will show you the exact free tool and helpful device right below.
+            </p>
+          </div>
         </div>
 
         <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -155,9 +160,14 @@ export const GuidedSolution: React.FC<GuidedSolutionProps> = ({
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-400 text-xs font-extrabold text-slate-950">
             2
           </span>
-          <h2 className="text-lg sm:text-xl font-bold text-white">
-            Your Best Solution for <span className="text-teal-400">{current.label}</span>
-          </h2>
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-white">
+              Here is your easy answer for <span className="text-teal-400">{current.label}</span>
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400">
+              Click the green button on the left for our free tool, or check the device on the right.
+            </p>
+          </div>
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
