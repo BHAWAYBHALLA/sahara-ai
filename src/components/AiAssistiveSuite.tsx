@@ -14,6 +14,7 @@ import {
   Play,
   SkipForward,
   SkipBack,
+  PenLine,
 } from 'lucide-react';
 import { type LangCode, QUICK_PHRASES } from '../data/catalog';
 
@@ -610,30 +611,61 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 Choose Mode: Write, Speak, or Both
               </span>
 
-              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Voice Output Mode">
-                {[
-                  { id: 'write', label: 'Write Only' },
-                  { id: 'speak', label: 'Speak Only' },
-                  { id: 'both', label: 'Write + Speak' },
-                ].map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      const next = m.id as 'write' | 'speak' | 'both';
-                      setVoiceMode(next);
-                      voiceModeRef.current = next;
-                    }}
-                    aria-pressed={voiceMode === m.id}
-                    className={`rounded-xl px-2 py-2 text-xs font-bold transition border ${
-                      voiceMode === m.id
-                        ? 'border-teal-700 bg-teal-700 text-white'
-                        : 'border-slate-300 bg-white text-slate-800 hover:border-teal-600'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label="Voice Output Mode">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVoiceMode('write');
+                    voiceModeRef.current = 'write';
+                  }}
+                  aria-pressed={voiceMode === 'write'}
+                  className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 text-xs font-extrabold transition border-2 shadow-sm ${
+                    voiceMode === 'write'
+                      ? 'border-teal-700 bg-teal-700 text-white shadow-md scale-[1.02]'
+                      : 'border-slate-300 bg-white text-slate-800 hover:border-teal-600'
+                  }`}
+                >
+                  <PenLine className="h-5 w-5" aria-hidden="true" />
+                  <span>Write Only</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVoiceMode('speak');
+                    voiceModeRef.current = 'speak';
+                  }}
+                  aria-pressed={voiceMode === 'speak'}
+                  className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 text-xs font-extrabold transition border-2 shadow-sm ${
+                    voiceMode === 'speak'
+                      ? 'border-teal-700 bg-teal-700 text-white shadow-md scale-[1.02]'
+                      : 'border-slate-300 bg-white text-slate-800 hover:border-teal-600'
+                  }`}
+                >
+                  <Mic className="h-5 w-5" aria-hidden="true" />
+                  <span>Speak Only</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVoiceMode('both');
+                    voiceModeRef.current = 'both';
+                  }}
+                  aria-pressed={voiceMode === 'both'}
+                  className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 text-xs font-extrabold transition border-2 shadow-sm ${
+                    voiceMode === 'both'
+                      ? 'border-teal-700 bg-teal-700 text-white shadow-md scale-[1.02]'
+                      : 'border-slate-300 bg-white text-slate-800 hover:border-teal-600'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1" aria-hidden="true">
+                    <PenLine className="h-4 w-4" />
+                    <span>+</span>
+                    <Mic className="h-4 w-4" />
+                  </span>
+                  <span>Both</span>
+                </button>
               </div>
 
               <p className="text-xs text-slate-600">
