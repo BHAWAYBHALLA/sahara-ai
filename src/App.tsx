@@ -2,18 +2,16 @@ import { useState } from 'react';
 import {
   Volume2,
   Stethoscope,
-  Ear,
   AlertTriangle,
   ShoppingBag,
   MessageSquareText,
   Cross,
   PhoneCall,
-  HeartPulse,
+  ClipboardList,
 } from 'lucide-react';
 import { type AssistiveDevice, type LangCode, UI_COPY } from './data/catalog';
 import { AccessibilityBar } from './components/AccessibilityBar';
 import { MedicalPreloader } from './components/MedicalPreloader';
-import { GuidedSolution, type NeedCategory } from './components/GuidedSolution';
 import { AiAssistiveSuite } from './components/AiAssistiveSuite';
 import { DevicesStore } from './components/DevicesStore';
 import { MedicalCareHub } from './components/MedicalCareHub';
@@ -24,7 +22,7 @@ export function App() {
   const [highContrast, setHighContrast] = useState<boolean>(false);
   const [reduceMotion, setReduceMotion] = useState<boolean>(false);
 
-  const [selectedNeed, setSelectedNeed] = useState<NeedCategory>('speech');
+  const [activeStep, setActiveStep] = useState<'speak' | 'doctors' | 'tools' | 'store'>('speak');
   const [activeToolTab, setActiveToolTab] = useState<'speech' | 'captions' | 'mobility'>('speech');
   const [externalDevice, setExternalDevice] = useState<AssistiveDevice | null>(null);
 
@@ -41,10 +39,11 @@ export function App() {
     window.speechSynthesis.speak(utter);
   };
 
-  const jumpToTool = (tab: 'speech' | 'captions' | 'mobility') => {
-    setActiveToolTab(tab);
+  const jumpToStep = (step: 'speak' | 'doctors' | 'tools' | 'store', toolTab?: 'speech' | 'captions' | 'mobility') => {
+    setActiveStep(step);
+    if (toolTab) setActiveToolTab(toolTab);
     window.setTimeout(() => {
-      document.getElementById('tool-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('workspace-area')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 40);
   };
 
@@ -147,27 +146,27 @@ export function App() {
               </button>
             </div>
 
-            {/* 4 Hospital Departments */}
+            {/* Simple 4-Step Visual Roadmap (Click any 1 card to open below) */}
             <div className="mt-5 grid gap-3 grid-cols-2 lg:grid-cols-4">
               <button
                 type="button"
-                onClick={() => jumpToTool('speech')}
-                className={`flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition ${
-                  activeToolTab === 'speech'
+                onClick={() => jumpToStep('speak', 'speech')}
+                className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition ${
+                  activeStep === 'speak'
                     ? 'border-teal-700 bg-teal-700 text-white shadow-md'
                     : 'border-slate-200 bg-white text-slate-900 hover:border-teal-600'
                 }`}
               >
                 <MessageSquareText
                   className={`h-6 w-6 shrink-0 ${
-                    activeToolTab === 'speech' ? 'text-white' : 'text-teal-700'
+                    activeStep === 'speak' ? 'text-white' : 'text-teal-700'
                   }`}
                 />
                 <div>
                   <div className="text-xs sm:text-sm font-extrabold">{copy.dept1Title}</div>
                   <div
                     className={`text-[11px] ${
-                      activeToolTab === 'speech' ? 'text-teal-50' : 'text-slate-600'
+                      activeStep === 'speak' ? 'text-teal-50' : 'text-slate-600'
                     }`}
                   >
                     {copy.dept1Sub}
@@ -177,105 +176,116 @@ export function App() {
 
               <button
                 type="button"
-                onClick={() => jumpToTool('captions')}
-                className={`flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition ${
-                  activeToolTab === 'captions'
+                onClick={() => jumpToStep('doctors')}
+                className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition ${
+                  activeStep === 'doctors'
                     ? 'border-teal-700 bg-teal-700 text-white shadow-md'
                     : 'border-slate-200 bg-white text-slate-900 hover:border-teal-600'
                 }`}
               >
-                <Ear
+                <Stethoscope
                   className={`h-6 w-6 shrink-0 ${
-                    activeToolTab === 'captions' ? 'text-white' : 'text-teal-700'
+                    activeStep === 'doctors' ? 'text-white' : 'text-teal-700'
                   }`}
                 />
                 <div>
-                  <div className="text-xs sm:text-sm font-extrabold">{copy.dept2Title}</div>
+                  <div className="text-xs sm:text-sm font-extrabold">2. Doctors, Labs &amp; Medicines</div>
                   <div
                     className={`text-[11px] ${
-                      activeToolTab === 'captions' ? 'text-teal-50' : 'text-slate-600'
+                      activeStep === 'doctors' ? 'text-teal-50' : 'text-slate-600'
                     }`}
                   >
-                    {copy.dept2Sub}
+                    All Specialists, Dental, X-Ray &amp; 1mg
                   </div>
                 </div>
               </button>
 
               <button
                 type="button"
-                onClick={() => jumpToTool('mobility')}
-                className={`flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition ${
-                  activeToolTab === 'mobility'
-                    ? 'border-rose-600 bg-rose-600 text-white shadow-md'
-                    : 'border-rose-200 bg-rose-50 text-slate-900 hover:border-rose-600'
+                onClick={() => jumpToStep('tools')}
+                className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition ${
+                  activeStep === 'tools'
+                    ? 'border-teal-700 bg-teal-700 text-white shadow-md'
+                    : 'border-slate-200 bg-white text-slate-900 hover:border-teal-600'
                 }`}
               >
-                <HeartPulse
+                <ClipboardList
                   className={`h-6 w-6 shrink-0 ${
-                    activeToolTab === 'mobility' ? 'text-white' : 'text-rose-600'
+                    activeStep === 'tools' ? 'text-white' : 'text-teal-700'
                   }`}
                 />
                 <div>
-                  <div className="text-xs sm:text-sm font-extrabold">{copy.dept3Title}</div>
+                  <div className="text-xs sm:text-sm font-extrabold">3. Reminder, Rx &amp; GPS</div>
                   <div
                     className={`text-[11px] ${
-                      activeToolTab === 'mobility' ? 'text-rose-50' : 'text-rose-800'
+                      activeStep === 'tools' ? 'text-teal-50' : 'text-slate-600'
                     }`}
                   >
-                    {copy.dept3Sub}
+                    Dose Tracker, Upload Rx &amp; Ambulance
                   </div>
                 </div>
               </button>
 
-              <a
-                href="#store"
-                className="flex items-center gap-3 rounded-2xl border-2 border-slate-200 bg-white p-3.5 text-left hover:border-teal-600 transition"
+              <button
+                type="button"
+                onClick={() => jumpToStep('store')}
+                className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition ${
+                  activeStep === 'store'
+                    ? 'border-teal-700 bg-teal-700 text-white shadow-md'
+                    : 'border-slate-200 bg-white text-slate-900 hover:border-teal-600'
+                }`}
               >
-                <ShoppingBag className="h-6 w-6 text-teal-700 shrink-0" />
+                <ShoppingBag
+                  className={`h-6 w-6 shrink-0 ${
+                    activeStep === 'store' ? 'text-white' : 'text-teal-700'
+                  }`}
+                />
                 <div>
-                  <div className="text-xs sm:text-sm font-extrabold text-slate-900">
-                    {copy.dept4Title}
+                  <div className="text-xs sm:text-sm font-extrabold">{copy.dept4Title}</div>
+                  <div
+                    className={`text-[11px] ${
+                      activeStep === 'store' ? 'text-teal-50' : 'text-slate-600'
+                    }`}
+                  >
+                    {copy.dept4Sub}
                   </div>
-                  <div className="text-[11px] text-slate-600">{copy.dept4Sub}</div>
                 </div>
-              </a>
+              </button>
             </div>
           </div>
 
-          <div id="tool-workspace" className="scroll-mt-24">
-            <AiAssistiveSuite
-              lang={lang}
-              activeTab={activeToolTab}
-              setActiveTab={setActiveToolTab}
-            />
+          <div id="workspace-area" className="scroll-mt-24 pt-2">
+            {activeStep === 'speak' && (
+              <div id="tool-workspace">
+                <AiAssistiveSuite
+                  lang={lang}
+                  activeTab={activeToolTab}
+                  setActiveTab={setActiveToolTab}
+                />
+              </div>
+            )}
+
+            {activeStep === 'doctors' && <MedicalCareHub mode="doctors" />}
+
+            {activeStep === 'tools' && <MedicalCareHub mode="tools" />}
+
+            {activeStep === 'store' && (
+              <section id="store" className="space-y-5">
+                <div className="space-y-1">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                    {copy.storeTitle}
+                  </h2>
+                  <p className="text-sm text-slate-600">{copy.storeSubtitle}</p>
+                </div>
+
+                <DevicesStore
+                  externalDevice={externalDevice}
+                  onClearExternalDevice={() => setExternalDevice(null)}
+                />
+              </section>
+            )}
           </div>
         </section>
-
-        {/* Guided Need Matcher */}
-        <section id="start" className="scroll-mt-20 pt-2">
-          <GuidedSolution
-            selectedNeed={selectedNeed}
-            onSelectNeed={setSelectedNeed}
-            onOpenTool={(tab) => setActiveToolTab(tab)}
-            onRequestDevice={(device) => setExternalDevice(device)}
-          />
-        </section>
-
-        {/* Helpful Devices Store */}
-        <section id="store" className="scroll-mt-20 space-y-5">
-          <div className="space-y-1">
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">{copy.storeTitle}</h2>
-            <p className="text-sm text-slate-600">{copy.storeSubtitle}</p>
-          </div>
-
-          <DevicesStore
-            externalDevice={externalDevice}
-            onClearExternalDevice={() => setExternalDevice(null)}
-          />
-        </section>
-
-        {/* Empathetic Care Companion, Helplines, Insurance & Cross-Marketing Ecosystem */}
-        <MedicalCareHub />
       </main>
 
       <footer className="border-t border-slate-200 bg-white py-8 text-center text-xs sm:text-sm text-slate-600">

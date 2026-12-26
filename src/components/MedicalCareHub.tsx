@@ -86,7 +86,23 @@ function getEmpatheticReply(input: string): string {
   return 'I hear you, and you can share anything openly here without any judgment. Whether you need someone to listen, help communicating with family, or guidance on medical devices and helplines, I am right here for you.';
 }
 
-export const MedicalCareHub: React.FC = () => {
+const SPECIALTIES = [
+  { label: 'General OPD / Family Physician', q: 'general+physician+OPD+doctor+near+me' },
+  { label: 'Dental (Tooth Implant, Bridging & Root Canal)', q: 'dental+implant+bridging+dentist+clinic+near+me' },
+  { label: 'Neurology (Brain, Nerves & Paralysis)', q: 'neurologist+nerve+specialist+near+me' },
+  { label: 'Cardiology (Heart & BP)', q: 'cardiologist+heart+specialist+near+me' },
+  { label: 'Orthopedics (Bones, Joints & Spine)', q: 'orthopedic+bone+doctor+near+me' },
+  { label: 'Eye / Vision & Opticians (Glasses)', q: 'eye+specialist+and+optician+near+me' },
+  { label: 'ENT & Speech Therapy', q: 'ENT+and+speech+specialist+near+me' },
+  { label: 'Pediatrics (Child Specialist)', q: 'pediatrician+child+doctor+near+me' },
+  { label: 'Dermatology (Skin & Allergy)', q: 'dermatologist+skin+doctor+near+me' },
+  { label: 'Physiotherapy & Rehab', q: 'physiotherapy+rehabilitation+center+near+me' },
+  { label: 'X-Ray, MRI, CT Scan & Ultrasound', q: 'xray+MRI+CT+scan+diagnostic+center+near+me' },
+  { label: 'Blood & Full-Body Pathology Labs', q: 'blood+test+pathology+lab+near+me' },
+];
+
+export const MedicalCareHub: React.FC<{ mode?: 'all' | 'doctors' | 'tools' }> = ({ mode = 'all' }) => {
+  const [selectedSpecialty, setSelectedSpecialty] = useState(SPECIALTIES[0].q);
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       sender: 'care',
@@ -250,15 +266,55 @@ export const MedicalCareHub: React.FC = () => {
 
   return (
     <section id="care-hub" className="scroll-mt-20 space-y-8">
-      {/* Complete All-in-One Medical Services: Doctors, Medicines, 24/7 Chemists & Counseling */}
+      {/* 1. Clean Doctors, Medicines, Labs & Insurance Hub */}
+      {(mode === 'all' || mode === 'doctors') && (
       <div className="rounded-3xl border-2 border-teal-200 bg-white p-6 shadow-sm space-y-5">
         <div className="border-b border-slate-100 pb-3">
           <h2 className="text-xl font-extrabold text-slate-900">
-            All-in-One Medical Services (Doctors, Chemists, Medicines &amp; Counseling)
+            Find Doctors, Medicines, Labs &amp; Insurance
           </h2>
           <p className="text-xs sm:text-sm text-slate-600">
-            Everything needed for patient care in one place — verified directories &amp; nearby locators
+            Simple 1-click directory — pick what you need without any confusion
           </p>
+        </div>
+
+        {/* Clean 1-Dropdown Specialist Finder (General OPD, Dental Implant/Bridging, Neuro, Ortho, Eye, Labs) */}
+        <div className="rounded-2xl border-2 border-teal-200 bg-teal-50/40 p-4 sm:p-5 space-y-3">
+          <label htmlFor="specialty-select" className="block text-sm font-extrabold text-slate-900">
+            Choose Doctor / Treatment / Scan (General OPD, Dental Implant, Neuro, Ortho, Eye)
+          </label>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <select
+              id="specialty-select"
+              value={selectedSpecialty}
+              onChange={(e) => setSelectedSpecialty(e.target.value)}
+              className="flex-1 rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-900 focus:border-teal-700 focus:outline-none"
+            >
+              {SPECIALTIES.map((sp) => (
+                <option key={sp.label} value={sp.q}>
+                  {sp.label}
+                </option>
+              ))}
+            </select>
+            <a
+              href={`https://www.google.com/maps/search/${selectedSpecialty}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-6 py-3 text-sm font-extrabold text-white hover:bg-teal-800 transition"
+            >
+              <MapPin className="h-4 w-4" />
+              <span>Find Nearby</span>
+            </a>
+            <a
+              href="https://esanjeevani.mohfw.gov.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-teal-700 bg-white px-5 py-3 text-sm font-extrabold text-teal-800 hover:bg-teal-50 transition"
+            >
+              <span>Free Govt Doctor</span>
+              <ExternalLink className="h-4 w-4" />
+            </a>
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -383,44 +439,6 @@ export const MedicalCareHub: React.FC = () => {
           </div>
         </div>
 
-        {/* All-Category Doctors, Vision/Opticians, All Labs & X-Ray Directory */}
-        <div className="rounded-2xl border border-teal-200 bg-teal-50/40 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-extrabold text-slate-900">
-              All Specialists, Eye/Opticians, X-Ray &amp; Lab Tests — Under One Roof
-            </h3>
-            <span className="text-[11px] font-bold text-teal-800">
-              Tap any category to find nearby verified care
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {[
-              { label: 'Ortho & Bone Doctor', q: 'orthopedic+doctor+near+me' },
-              { label: 'Eye / Vision & Optician', q: 'eye+specialist+and+optician+near+me' },
-              { label: 'ENT & Speech Doctor', q: 'ENT+and+speech+specialist+near+me' },
-              { label: 'Heart / Cardiologist', q: 'cardiologist+heart+doctor+near+me' },
-              { label: 'Dental Clinic', q: 'dentist+clinic+near+me' },
-              { label: 'Child / Pediatrician', q: 'pediatrician+child+doctor+near+me' },
-              { label: 'Skin / Dermatologist', q: 'dermatologist+skin+doctor+near+me' },
-              { label: 'Neuro & Brain Doctor', q: 'neurologist+doctor+near+me' },
-              { label: 'X-Ray / MRI / CT Scan', q: 'xray+MRI+CT+scan+imaging+center+near+me' },
-              { label: 'Blood & Pathology Labs', q: 'blood+test+pathology+lab+near+me' },
-              { label: 'All Medicines (Apollo/1mg)', q: '24+hour+pharmacy+medical+store+near+me' },
-            ].map((item) => (
-              <a
-                key={item.label}
-                href={`https://www.google.com/maps/search/${item.q}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 shadow-xs hover:border-teal-700 hover:bg-teal-700 hover:text-white transition"
-              >
-                <span>{item.label}</span>
-                <ExternalLink className="h-3 w-3 opacity-75" />
-              </a>
-            ))}
-          </div>
-        </div>
-
         {/* Dedicated Care Categories: Senior Citizens, Specially-Abled & Medical Machines E-Commerce */}
         <div className="grid gap-4 md:grid-cols-3 pt-1">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
@@ -497,8 +515,11 @@ export const MedicalCareHub: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
 
-      {/* Prescription / Report Reader & Ambulance GPS Dispatch */}
+      {/* 2. Health Tools: Prescription Desk, Ambulance GPS, Medicine Reminder & Vault */}
+      {(mode === 'all' || mode === 'tools') && (
+      <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Prescription & Lab Report Uploader */}
         <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm space-y-4">
@@ -995,6 +1016,8 @@ export const MedicalCareHub: React.FC = () => {
           </div>
         </div>
       </div>
+      </div>
+      )}
     </section>
   );
 };
