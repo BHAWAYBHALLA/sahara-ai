@@ -45,8 +45,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const [camActive, setCamActive] = useState(false);
   const [camPaused, setCamPaused] = useState(false);
   const [camError, setCamError] = useState<string | null>(null);
-  const [autoSpeakGesture, setAutoSpeakGesture] = useState(true);
-  const [detectedZone, setDetectedZone] = useState<string>('Waiting for movement...');
+  const [voiceInputActive, setVoiceInputActive] = useState(false);
+  const [autoSpeakSpoken, setAutoSpeakSpoken] = useState(true);
+  const [detectedZone, setDetectedZone] = useState<string>('Camera ready');
   const [lipMotionLevel, setLipMotionLevel] = useState<number>(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -54,9 +55,8 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const streamRef = useRef<MediaStream | null>(null);
   const animRef = useRef<number | null>(null);
   const prevFrameRef = useRef<Uint8ClampedArray | null>(null);
-  const lastTriggerRef = useRef<number>(0);
-  const lastZoneRef = useRef<string>('');
   const camPausedRef = useRef<boolean>(false);
+  const voiceRecRef = useRef<any>(null);
 
   // Live Captions (SpeechRecognition)
   const [listening, setListening] = useState(false);
@@ -88,6 +88,11 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     return () => {
       stopCamera();
       stopSos();
+      try {
+        voiceRecRef.current?.stop();
+      } catch {
+        // ignore
+      }
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
@@ -157,7 +162,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     speakText(lines[clamped]);
   };
 
-  // Real-time frame-diff gesture & lip/face movement tracker on Canvas
+  // Real-time lip/face movement indicator on Canvas (never overwrites user text or repeats fixed phrases)
   const startTrackingLoop = () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -173,7 +178,6 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     const loop = () => {
       if (!videoRef.current || !streamRef.current) return;
       if (!camPausedRef.current && video.readyState >= 2) {
-        // Mirror horizontally for natural user experience
         ctx.save();
         ctx.scale(-1, 1);
         ctx.drawImage(video, -W, 0, W, H);
@@ -183,70 +187,22 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
         const prev = prevFrameRef.current;
 
         if (prev && prev.length === frame.length) {
-          let leftDiff = 0;
-          let rightDiff = 0;
-          let topDiff = 0;
           let centerDiff = 0;
 
-          for (let y = 0; y < H; y += 2) {
-            for (let x = 0; x < W; x += 2) {
+          for (let y = Math.floor(H * 0.35); y < Math.floor(H * 0.85); y += 2) {
+            for (let x = Math.floor(W * 0.3); x < Math.floor(W * 0.7); x += 2) {
               const i = (y * W + x) * 4;
               const diff =
                 Math.abs(frame[i] - prev[i]) +
                 Math.abs(frame[i + 1] - prev[i + 1]) +
                 Math.abs(frame[i + 2] - prev[i + 2]);
-
-              if (diff > 55) {
-                if (y < H * 0.28) topDiff++;
-                else if (x < W * 0.28) leftDiff++;
-                else if (x > W * 0.72) rightDiff++;
-                else if (y > H * 0.42 && y < H * 0.8 && x > W * 0.32 && x < W * 0.68) {
-                  centerDiff++;
-                }
-              }
+              if (diff > 50) centerDiff++;
             }
           }
 
-          setLipMotionLevel(Math.min(100, Math.round((centerDiff / 30) * 100)));
-
-          const now = Date.now();
-          let triggeredZone = '';
-          let phrase = '';
-
-          if (topDiff > 42) {
-            triggeredZone = 'top';
-            phrase = QUICK_PHRASES[lang][3].text;
-          } else if (leftDiff > 42) {
-            triggeredZone = 'left';
-            phrase = QUICK_PHRASES[lang][0].text;
-          } else if (rightDiff > 42) {
-            triggeredZone = 'right';
-            phrase = QUICK_PHRASES[lang][4].text;
-          }
-
-          // Never repeat the same zone continuously; require cooldown or zone change
-          if (
-            triggeredZone &&
-            (triggeredZone !== lastZoneRef.current || now - lastTriggerRef.current > 6000) &&
-            now - lastTriggerRef.current > 2500
-          ) {
-            lastTriggerRef.current = now;
-            lastZoneRef.current = triggeredZone;
-            setDetectedZone(
-              triggeredZone === 'top'
-                ? 'Top Wave -> Help / Alert!'
-                : triggeredZone === 'left'
-                ? 'Left Wave -> Water / Help'
-                : 'Right Wave -> Thank You'
-            );
-            setMessage(phrase);
-            if (autoSpeakGesture) speakText(phrase);
-          } else if (!triggeredZone && centerDiff > 28) {
-            lastZoneRef.current = '';
-            setDetectedZone('Mouth / Face Movement Active');
-          } else if (!triggeredZone && now - lastTriggerRef.current > 3000) {
-            lastZoneRef.current = '';
-          }
+          const pct = Math.min(100, Math.round((centerDiff / 30) * 100));
+          setLipMotionLevel(pct);
+          setDetectedZone(pct > 25 ? 'Speaking / Mouth Motion Detected' : 'Camera Active');
         }
 
         prevFrameRef.current = new Uint8ClampedArray(frame);
@@ -255,6 +211,60 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     };
 
     animRef.current = requestAnimationFrame(loop);
+  };
+
+  // Listen to what the user actually speaks, write it into the box, and speak it clearly once
+  const toggleVoiceToText = () => {
+    if (voiceInputActive) {
+      try {
+        voiceRecRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setVoiceInputActive(false);
+      return;
+    }
+
+    setCamError(null);
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setCamError('Voice-to-Text works best in Chrome or Edge.');
+      return;
+    }
+
+    const rec = new SpeechRec();
+    rec.lang = SPEECH_LANG_MAP[lang];
+    rec.continuous = true;
+    rec.interimResults = true;
+
+    rec.onresult = (event: any) => {
+      let fullText = '';
+      let isFinalNow = false;
+      for (let i = 0; i < event.results.length; i++) {
+        fullText += event.results[i][0].transcript;
+        if (i === event.results.length - 1 && event.results[i].isFinal) {
+          isFinalNow = true;
+        }
+      }
+      const cleaned = fullText.trim();
+      if (cleaned) {
+        setMessage(cleaned);
+        if (isFinalNow && autoSpeakSpoken) {
+          const latestChunk = event.results[event.results.length - 1][0].transcript.trim();
+          if (latestChunk) speakText(latestChunk);
+        }
+      }
+    };
+
+    rec.onerror = () => {
+      setCamError('Please allow microphone access so Sahara AI can hear and write what you say.');
+      setVoiceInputActive(false);
+    };
+    rec.onend = () => setVoiceInputActive(false);
+
+    voiceRecRef.current = rec;
+    rec.start();
+    setVoiceInputActive(true);
   };
 
   const toggleCamera = async () => {
@@ -574,28 +584,41 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             </div>
           </div>
 
-          {/* Real-Time Hand Wave & Lip Movement Camera Box */}
+          {/* Voice-to-Text + Camera Lip Mirror Box */}
           <div className="lg:col-span-2 rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 flex flex-col justify-between gap-3">
             <div>
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-800">
                   <Hand className="h-4 w-4" aria-hidden="true" />
-                  Hand Wave &amp; Lip Tracker
+                  Speak &amp; Write Automatically
                 </span>
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={autoSpeakGesture}
-                    onChange={() => setAutoSpeakGesture((v) => !v)}
+                    checked={autoSpeakSpoken}
+                    onChange={() => setAutoSpeakSpoken((v) => !v)}
                     className="h-4 w-4 accent-teal-700"
                   />
                   Auto-Speak
                 </label>
               </div>
               <p className="mt-1 text-xs text-slate-600">
-                Wave <strong>Left</strong> = Water/Help • Wave <strong>Right</strong> = Thank You • Wave <strong>Top</strong> = SOS
+                Tap <strong>Listen to Me</strong> below: whatever you say will be written in the box and spoken clearly.
               </p>
             </div>
+
+            <button
+              type="button"
+              onClick={toggleVoiceToText}
+              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold transition ${
+                voiceInputActive
+                  ? 'bg-rose-600 text-white hover:bg-rose-700 animate-pulse'
+                  : 'bg-teal-700 text-white hover:bg-teal-800'
+              }`}
+            >
+              {voiceInputActive ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              <span>{voiceInputActive ? 'Stop Listening to Me' : 'Listen to Me & Write'}</span>
+            </button>
 
             <div className="relative aspect-video overflow-hidden rounded-xl border border-slate-300 bg-slate-900 flex items-center justify-center">
               <video
@@ -607,27 +630,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               />
               <canvas ref={canvasRef} className="hidden" />
 
-              {camActive && (
-                <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 border border-teal-400/30 text-[10px] font-bold text-white">
-                  <div className="col-span-3 flex items-start justify-center pt-1 bg-rose-600/25 border-b border-rose-400/40">
-                    TOP: SOS / HELP
-                  </div>
-                  <div className="flex items-center pl-1.5 bg-teal-600/25 border-r border-teal-400/40">
-                    LEFT: WATER
-                  </div>
-                  <div className="flex items-center justify-center text-center text-[9px] text-white/90">
-                    MOUTH ZONE
-                  </div>
-                  <div className="flex items-center justify-end pr-1.5 bg-cyan-600/25 border-l border-cyan-400/40">
-                    RIGHT: THANKS
-                  </div>
-                  <div className="col-span-3" />
-                </div>
-              )}
-
               {!camActive && (
                 <span className="px-4 text-center text-xs text-slate-300">
-                  Camera is off. Tap Start Camera below to turn on hand-wave &amp; lip tracking.
+                  Optional Camera Mirror (off). Tap Start Camera below if you want to see mouth movement.
                 </span>
               )}
             </div>
@@ -656,7 +661,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-bold text-slate-900 hover:border-teal-700"
               >
                 {camActive ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
-                <span>{camActive ? 'Stop Camera' : 'Start Camera'}</span>
+                <span>{camActive ? 'Stop Camera' : 'Start Camera Mirror'}</span>
               </button>
               {camActive && (
                 <button
@@ -665,7 +670,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     const next = !camPaused;
                     camPausedRef.current = next;
                     setCamPaused(next);
-                    setDetectedZone(next ? 'Tracking Paused' : 'Tracking Resumed');
+                    setDetectedZone(next ? 'Mirror Paused' : 'Camera Active');
                   }}
                   className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border-2 border-amber-500 bg-amber-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-amber-900 hover:bg-amber-100"
                 >
