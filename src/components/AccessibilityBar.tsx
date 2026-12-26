@@ -1,5 +1,5 @@
-import React from 'react';
-import { Globe, Eye, Zap, Type } from 'lucide-react';
+import React, { useState } from 'react';
+import { Globe, SlidersHorizontal, X } from 'lucide-react';
 import { type LangCode, UI_COPY } from '../data/catalog';
 
 interface AccessibilityBarProps {
@@ -23,92 +23,100 @@ export const AccessibilityBar: React.FC<AccessibilityBarProps> = ({
   reduceMotion,
   setReduceMotion,
 }) => {
-  return (
-    <div
-      role="region"
-      aria-label="Accessibility Controls"
-      className="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/95 backdrop-blur-md text-slate-200"
-    >
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-teal-400 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950"
-      >
-        Skip to main content
-      </a>
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs sm:text-sm">
-        <div className="flex items-center gap-2">
-          <Globe className="h-4 w-4 text-teal-400 shrink-0" aria-hidden="true" />
-          <label htmlFor="lang-select" className="sr-only">
-            Select Language
-          </label>
-          <select
-            id="lang-select"
-            value={lang}
-            onChange={(e) => setLang(e.target.value as LangCode)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-100 font-medium focus:border-teal-400"
-          >
-            {(Object.keys(UI_COPY) as LangCode[]).map((code) => (
-              <option key={code} value={code}>
-                {UI_COPY[code].langName}
-              </option>
-            ))}
-          </select>
-        </div>
+  const [open, setOpen] = useState(false);
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 p-0.5">
-            <Type className="ml-1.5 h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+  return (
+    <div className="relative flex items-center gap-2">
+      <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs">
+        <Globe className="h-3.5 w-3.5 text-teal-400 shrink-0" aria-hidden="true" />
+        <label htmlFor="lang-select" className="sr-only">
+          Language
+        </label>
+        <select
+          id="lang-select"
+          value={lang}
+          onChange={(e) => setLang(e.target.value as LangCode)}
+          className="bg-transparent font-medium text-slate-100 focus:outline-none"
+        >
+          {(Object.keys(UI_COPY) as LangCode[]).map((code) => (
+            <option key={code} value={code} className="bg-slate-900">
+              {UI_COPY[code].langName}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label="Display & Accessibility Settings"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-700"
+      >
+        <SlidersHorizontal className="h-3.5 w-3.5 text-teal-400" aria-hidden="true" />
+        <span className="hidden sm:inline">Display</span>
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Display Settings"
+          className="absolute right-0 top-11 z-50 w-64 rounded-2xl border border-slate-800 bg-slate-950 p-4 shadow-2xl space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-white">Display Settings</span>
             <button
               type="button"
-              onClick={() => setFontScale((s) => Math.max(0.9, +(s - 0.1).toFixed(1)))}
-              aria-label="Decrease text size"
-              className="rounded px-2 py-0.5 font-semibold hover:bg-slate-800"
+              onClick={() => setOpen(false)}
+              aria-label="Close display settings"
+              className="text-slate-400 hover:text-white"
             >
-              A-
-            </button>
-            <span className="px-1 text-xs text-slate-400" aria-live="polite">
-              {Math.round(fontScale * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => setFontScale((s) => Math.min(1.4, +(s + 0.1).toFixed(1)))}
-              aria-label="Increase text size"
-              className="rounded px-2 py-0.5 font-semibold hover:bg-slate-800"
-            >
-              A+
+              <X className="h-4 w-4" />
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setHighContrast((v) => !v)}
-            aria-pressed={highContrast}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition ${
-              highContrast
-                ? 'border-amber-400 bg-amber-400/20 text-amber-200'
-                : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600'
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>High Contrast</span>
-          </button>
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-slate-300">Text Size</span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setFontScale((s) => Math.max(0.9, +(s - 0.1).toFixed(1)))}
+                className="rounded border border-slate-700 px-2 py-0.5 hover:bg-slate-800"
+              >
+                A-
+              </button>
+              <span className="w-10 text-center text-slate-400">{Math.round(fontScale * 100)}%</span>
+              <button
+                type="button"
+                onClick={() => setFontScale((s) => Math.min(1.4, +(s + 0.1).toFixed(1)))}
+                className="rounded border border-slate-700 px-2 py-0.5 hover:bg-slate-800"
+              >
+                A+
+              </button>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setReduceMotion((v) => !v)}
-            aria-pressed={reduceMotion}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition ${
-              reduceMotion
-                ? 'border-teal-400 bg-teal-400/20 text-teal-200'
-                : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600'
-            }`}
-          >
-            <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Reduce Motion</span>
-            <span className="sm:hidden">Calm</span>
-          </button>
+          <label className="flex cursor-pointer items-center justify-between text-xs text-slate-300">
+            <span>High Contrast</span>
+            <input
+              type="checkbox"
+              checked={highContrast}
+              onChange={() => setHighContrast((v) => !v)}
+              className="h-4 w-4 accent-teal-400"
+            />
+          </label>
+
+          <label className="flex cursor-pointer items-center justify-between text-xs text-slate-300">
+            <span>Reduce Motion</span>
+            <input
+              type="checkbox"
+              checked={reduceMotion}
+              onChange={() => setReduceMotion((v) => !v)}
+              className="h-4 w-4 accent-teal-400"
+            />
+          </label>
         </div>
-      </div>
+      )}
     </div>
   );
 };

@@ -15,6 +15,8 @@ import { type LangCode, QUICK_PHRASES } from '../data/catalog';
 
 interface AiAssistiveSuiteProps {
   lang: LangCode;
+  activeTab: 'speech' | 'captions' | 'mobility';
+  setActiveTab: (tab: 'speech' | 'captions' | 'mobility') => void;
 }
 
 const SPEECH_LANG_MAP: Record<LangCode, string> = {
@@ -24,8 +26,11 @@ const SPEECH_LANG_MAP: Record<LangCode, string> = {
   ar: 'ar-SA',
 };
 
-export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({ lang }) => {
-  const [activeTab, setActiveTab] = useState<'speech' | 'captions' | 'mobility'>('speech');
+export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
+  lang,
+  activeTab,
+  setActiveTab,
+}) => {
 
   // Speech Bridge (TTS + Optional Camera)
   const [message, setMessage] = useState(QUICK_PHRASES[lang][0].text);

@@ -6,12 +6,24 @@ import {
   CURRENCY_RATES,
   type CurrencyCode,
 } from '../data/catalog';
-import { AiRecommender } from './AiRecommender';
 
-export const DevicesStore: React.FC = () => {
+interface DevicesStoreProps {
+  externalDevice?: AssistiveDevice | null;
+  onClearExternalDevice?: () => void;
+}
+
+export const DevicesStore: React.FC<DevicesStoreProps> = ({
+  externalDevice,
+  onClearExternalDevice,
+}) => {
   const [category, setCategory] = useState<'all' | AssistiveDevice['category']>('all');
   const [currency, setCurrency] = useState<CurrencyCode>('INR');
   const [selectedDevice, setSelectedDevice] = useState<AssistiveDevice | null>(null);
+  const activeModalDevice = externalDevice || selectedDevice;
+  const closeModal = () => {
+    setSelectedDevice(null);
+    onClearExternalDevice?.();
+  };
   const [cart, setCart] = useState<AssistiveDevice[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
@@ -45,9 +57,7 @@ export const DevicesStore: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
-      <AiRecommender onSelectDevice={(device) => setSelectedDevice(device)} />
-
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter devices by category">
           {[
@@ -165,7 +175,7 @@ export const DevicesStore: React.FC = () => {
         ))}
       </div>
 
-      {selectedDevice && (
+      {activeModalDevice && (
         <div
           role="dialog"
           aria-modal="true"
@@ -175,14 +185,14 @@ export const DevicesStore: React.FC = () => {
           <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-6 shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <span className="text-xs font-semibold text-teal-400">{selectedDevice.origin}</span>
+                <span className="text-xs font-semibold text-teal-400">{activeModalDevice.origin}</span>
                 <h3 id="device-modal-title" className="text-xl font-bold text-white mt-0.5">
-                  {selectedDevice.name}
+                  {activeModalDevice.name}
                 </h3>
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedDevice(null)}
+                onClick={closeModal}
                 aria-label="Close specifications"
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
               >
@@ -192,7 +202,7 @@ export const DevicesStore: React.FC = () => {
 
             <div className="rounded-2xl bg-slate-950 p-4 space-y-2">
               <p className="text-xs font-bold uppercase tracking-wider text-teal-400">How It Works</p>
-              <p className="text-sm text-slate-300 leading-relaxed">{selectedDevice.howItWorks}</p>
+              <p className="text-sm text-slate-300 leading-relaxed">{activeModalDevice.howItWorks}</p>
             </div>
 
             <div>
@@ -200,7 +210,7 @@ export const DevicesStore: React.FC = () => {
                 Key Specifications
               </p>
               <ul className="space-y-1.5 text-sm text-slate-200">
-                {selectedDevice.specs.map((s) => (
+                {activeModalDevice.specs.map((s) => (
                   <li key={s} className="flex items-center gap-2">
                     <CheckCircle className="h-4 w-4 text-teal-400 shrink-0" />
                     <span>{s}</span>
@@ -210,18 +220,18 @@ export const DevicesStore: React.FC = () => {
             </div>
 
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-              <strong>Compliance &amp; Guidance:</strong> {selectedDevice.regulatoryNote}
+              <strong>Compliance &amp; Guidance:</strong> {activeModalDevice.regulatoryNote}
             </div>
 
             <button
               type="button"
               onClick={() => {
-                addToCart(selectedDevice);
-                setSelectedDevice(null);
+                addToCart(activeModalDevice);
+                closeModal();
               }}
               className="w-full rounded-xl bg-teal-400 py-3 text-sm font-bold text-slate-950 hover:bg-teal-300"
             >
-              Add to Global Import / Order List ({formatPrice(selectedDevice.priceUSD)})
+              Add to Global Import / Order List ({formatPrice(activeModalDevice.priceUSD)})
             </button>
           </div>
         </div>
