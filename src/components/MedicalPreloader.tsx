@@ -92,14 +92,71 @@ export const MedicalPreloader: React.FC<{ onOpenTools?: () => void }> = ({ onOpe
         </div>
       )}
 
-      {/* 1. Moving 3D-Styled Ambulance Van driving Left-to-Right at bottom (zero white card background) */}
+      {/* 1. 3D Road Scene: Left Pickup Clinic (with Patient & Stretcher) -> Driving 3D Ambulance -> Right Main Hospital */}
       {!loading && (
-        <div className="fixed bottom-1.5 left-0 right-0 z-40 pointer-events-none overflow-hidden h-20 flex items-end">
+        <div className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none overflow-hidden h-24 flex items-end">
+          {/* 3D Perspective Asphalt Road + Dashed Markings */}
+          <div
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-b from-slate-600 via-slate-700 to-slate-900 border-t-2 border-slate-400 shadow-inner"
+          >
+            <div className="mt-3.5 h-0.5 w-full border-t-2 border-dashed border-amber-300/80" />
+          </div>
+
+          {/* Left Side Hospital + Patient Boarding Stretcher */}
+          <svg
+            viewBox="0 0 110 72"
+            className="absolute bottom-2 left-1 sm:left-3 h-16 w-24 z-10 drop-shadow-md"
+            aria-hidden="true"
+          >
+            {/* 3D Clinic Building */}
+            <polygon points="8,18 22,10 66,10 54,18" fill="#cbd5e1" stroke="#475569" strokeWidth="1.2" />
+            <rect x="8" y="18" width="46" height="46" fill="#ffffff" stroke="#334155" strokeWidth="1.5" />
+            <polygon points="54,18 66,10 66,56 54,64" fill="#e2e8f0" stroke="#334155" strokeWidth="1.2" />
+            {/* Red Cross Sign */}
+            <rect x="24" y="23" width="14" height="12" rx="2" fill="#fee2e2" />
+            <path d="M29.5 25 H32.5 V27.5 H35 V30.5 H32.5 V33 H29.5 V30.5 H27 V27.5 H29.5 Z" fill="#e11d48" />
+            {/* Clinic Door */}
+            <rect x="23" y="42" width="16" height="22" rx="1.5" fill="#0f766e" />
+            {/* Caretaker assisting Patient on Stretcher towards Road */}
+            <circle cx="76" cy="44" r="3.5" fill="#0f766e" />
+            <line x1="76" y1="48" x2="76" y2="59" stroke="#0f766e" strokeWidth="2.5" strokeLinecap="round" />
+            <line x1="76" y1="51" x2="84" y2="53" stroke="#0f766e" strokeWidth="2" strokeLinecap="round" />
+            {/* Stretcher + Patient */}
+            <rect x="82" y="53" width="22" height="3.5" rx="1.5" fill="#e11d48" />
+            <circle cx="87" cy="50" r="2.6" fill="#f59e0b" />
+            <line x1="85" y1="57" x2="85" y2="63" stroke="#334155" strokeWidth="1.8" />
+            <line x1="101" y1="57" x2="101" y2="63" stroke="#334155" strokeWidth="1.8" />
+          </svg>
+
+          {/* Right Side Main Hospital (Drop-off) */}
+          <svg
+            viewBox="0 0 110 76"
+            className="absolute bottom-2 right-24 sm:right-28 h-16 w-24 z-10 drop-shadow-md"
+            aria-hidden="true"
+          >
+            {/* 3D Hospital Building */}
+            <polygon points="12,16 26,8 78,8 64,16" fill="#99f6e4" stroke="#0f766e" strokeWidth="1.2" />
+            <rect x="12" y="16" width="52" height="52" fill="#ffffff" stroke="#0f766e" strokeWidth="1.6" />
+            <polygon points="64,16 78,8 78,60 64,68" fill="#cbd5e1" stroke="#0f766e" strokeWidth="1.2" />
+            {/* HOSPITAL Label & Red Cross */}
+            <rect x="16" y="20" width="44" height="10" rx="2" fill="#0f766e" />
+            <text x="38" y="27.2" textAnchor="middle" fill="#ffffff" fontSize="6.5" fontWeight="900" fontFamily="sans-serif">
+              HOSPITAL
+            </text>
+            <path d="M35.5 34 H40.5 V37 H43.5 V42 H40.5 V45 H35.5 V42 H32.5 V37 H35.5 Z" fill="#e11d48" />
+            {/* Glowing Emergency Entrance */}
+            <rect x="27" y="49" width="22" height="19" rx="2" fill="#fef08a" stroke="#0f766e" strokeWidth="1.5" />
+            {/* Nurse Receiving Patient */}
+            <circle cx="8" cy="49" r="3" fill="#0f766e" />
+            <line x1="8" y1="52" x2="8" y2="63" stroke="#0f766e" strokeWidth="2.2" strokeLinecap="round" />
+          </svg>
+
           <a
             href="tel:108"
             title="Tap to Call 108 Ambulance"
             aria-label="Call 108 Ambulance"
-            className="pointer-events-auto inline-block ambulance-cruise drop-shadow-[0_10px_14px_rgba(15,23,42,0.28)]"
+            className="pointer-events-auto inline-block ambulance-cruise relative z-20 mb-2 drop-shadow-[0_10px_14px_rgba(15,23,42,0.35)]"
           >
             <svg
               viewBox="0 0 215 86"

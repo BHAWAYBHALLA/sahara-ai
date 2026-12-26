@@ -135,6 +135,46 @@ export function App() {
         step: 'tools',
         url: undefined,
       };
+    } else if (lower.includes('ortho') || lower.includes('bone') || lower.includes('joint') || lower.includes('knee') || lower.includes('हड्डी')) {
+      reply = {
+        sender: 'ai',
+        text: 'For Orthopedic (bone, joint, knee, or spine) specialists near you, tap below:',
+        actionLabel: 'Find Orthopedic Doctors',
+        step: 'doctors',
+        url: 'https://www.google.com/maps/search/orthopedic+bone+doctor+near+me',
+      };
+    } else if (lower.includes('eye') || lower.includes('vision') || lower.includes('glass') || lower.includes('optician') || lower.includes('आंख') || lower.includes('चश्मा')) {
+      reply = {
+        sender: 'ai',
+        text: 'Find nearby Eye Specialists and Opticians for vision checkups & glasses:',
+        actionLabel: 'Find Eye & Optician Clinics',
+        step: 'doctors',
+        url: 'https://www.google.com/maps/search/eye+specialist+and+optician+near+me',
+      };
+    } else if (lower.includes('neuro') || lower.includes('brain') || lower.includes('nerve') || lower.includes('paralysis')) {
+      reply = {
+        sender: 'ai',
+        text: 'For Neurology (brain, nerve, or stroke recovery) specialists near you, tap below:',
+        actionLabel: 'Find Neurologists Nearby',
+        step: 'doctors',
+        url: 'https://www.google.com/maps/search/neurologist+nerve+specialist+near+me',
+      };
+    } else if (lower.includes('lab') || lower.includes('xray') || lower.includes('x-ray') || lower.includes('mri') || lower.includes('blood') || lower.includes('test')) {
+      reply = {
+        sender: 'ai',
+        text: 'Locate nearby X-Ray, MRI, CT Scan & Blood Pathology labs in one click:',
+        actionLabel: 'Find Nearby Labs & X-Ray',
+        step: 'doctors',
+        url: 'https://www.google.com/maps/search/xray+MRI+CT+scan+blood+test+lab+near+me',
+      };
+    } else if (lower.includes('insurance') || lower.includes('ayushman') || lower.includes('niramaya') || lower.includes('बीमा')) {
+      reply = {
+        sender: 'ai',
+        text: 'Check Niramaya (PwD), Ayushman Bharat (PM-JAY) & UDID medical support:',
+        actionLabel: 'View Insurance & Schemes',
+        step: 'doctors',
+        url: undefined,
+      };
     } else if (lower.includes('machine') || lower.includes('bp') || lower.includes('wheelchair') || lower.includes('hearing') || lower.includes('electrolarynx') || lower.includes('device')) {
       reply = {
         sender: 'ai',
@@ -167,7 +207,7 @@ export function App() {
           window.clearInterval(typeInterval);
         }
       }, 30);
-    }, 5000);
+    }, 3500);
   };
 
   const searchResults = searchQuery.trim()
