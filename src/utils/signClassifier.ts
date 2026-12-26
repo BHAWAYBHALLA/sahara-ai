@@ -21,6 +21,7 @@ export function classifyHandSign(
   letter: string | null;
   dailyKey:
     | 'hello'
+    | 'bye'
     | 'water'
     | 'thanks'
     | 'ramp'
@@ -31,6 +32,7 @@ export function classifyHandSign(
     | 'call'
     | 'bathroom'
     | 'food'
+    | 'calm'
     | null;
   label: string | null;
 } {
@@ -79,13 +81,20 @@ export function classifyHandSign(
     return { letter: null, dailyKey: 'no', label: 'Thumbs Down (No)' };
   }
   if (mediapipeGesture === 'Open_Palm') {
-    return { letter: 'B', dailyKey: 'hello', label: 'Open Hand (Hello)' };
+    // High hand = Hi / Hello, Lower hand = Bye / Goodbye
+    return wrist.y > 0.68
+      ? { letter: 'B', dailyKey: 'bye', label: 'Low Open Hand (Bye)' }
+      : { letter: 'B', dailyKey: 'hello', label: 'Open Hand (Hi / Hello)' };
   }
   if (mediapipeGesture === 'Closed_Fist') {
     return { letter: 'S', dailyKey: 'medical', label: 'Closed Fist (Medical)' };
   }
 
   // 2. Conflict-free 21-landmark geometric sign classification
+  // Middle finger only up (distinguish offensive gesture cleanly so it never misreads as Water/1 Finger)
+  if (!indexUp && middleUp && !ringUp && !pinkyUp) {
+    return { letter: null, dailyKey: 'calm', label: 'Warning / Stay Calm' };
+  }
   // "Y" / Call Me (Thumb + Pinky extended)
   if (thumbOut && !indexUp && !middleUp && !ringUp && pinkyUp) {
     return { letter: 'Y', dailyKey: 'call', label: 'Call Sign / Letter Y' };

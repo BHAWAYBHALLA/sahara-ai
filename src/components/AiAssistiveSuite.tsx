@@ -79,9 +79,10 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const lastEmittedRef = useRef<{ text: string; time: number }>({ text: '', time: 0 });
   const speechDebounceRef = useRef<number | null>(null);
   const voiceRecRef = useRef<any>(null);
-  const heldGestureRef = useRef<{ name: string; since: number; fired: boolean }>({
+  const heldGestureRef = useRef<{ name: string; since: number; frames: number; fired: boolean }>({
     name: '',
     since: 0,
+    frames: 0,
     fired: false,
   });
   const eyeClosedSinceRef = useRef<{ since: number; fired: boolean }>({ since: 0, fired: false });
@@ -218,6 +219,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const getDailyPhraseByKey = (
     key:
       | 'hello'
+      | 'bye'
       | 'water'
       | 'thanks'
       | 'ramp'
@@ -228,16 +230,28 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       | 'call'
       | 'bathroom'
       | 'food'
+      | 'calm'
   ): string => {
     const p = getActivePhrases();
     const isHi = voiceLangRef.current.startsWith('hi');
-    const extras: Record<'okay' | 'call' | 'bathroom' | 'food', string> = {
+    const extras: Record<'bye' | 'okay' | 'call' | 'bathroom' | 'food' | 'calm', string> = {
+      bye: isHi ? 'अलविदा, फिर मिलेंगे! ध्यान रखिएगा।' : 'Goodbye! See you soon, take care.',
       okay: isHi ? 'मैं ठीक हूँ, धन्यवाद।' : 'I am okay, thank you.',
       call: isHi ? 'कृपया मेरे परिवार को कॉल करें।' : 'Please call my family or caregiver.',
       bathroom: isHi ? 'मुझे वॉशरूम जाना है, कृपया रास्ता बताएं।' : 'I need to use the washroom, please help.',
       food: isHi ? 'मुझे भूख लगी है, कृपया थोड़ा खाना दें।' : 'I am hungry, could I have some food?',
+      calm: isHi
+        ? 'कृपया शांत रहें और सम्मान से बात करें।'
+        : 'Please stay calm and communicate respectfully.',
     };
-    if (key === 'okay' || key === 'call' || key === 'bathroom' || key === 'food') {
+    if (
+      key === 'bye' ||
+      key === 'okay' ||
+      key === 'call' ||
+      key === 'bathroom' ||
+      key === 'food' ||
+      key === 'calm'
+    ) {
       return extras[key];
     }
     return (p as any)[key] || p.hello || 'Hello!';
@@ -336,9 +350,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
           }
           ctx.restore();
 
-          // 1. Unified Smart Sign Language Check (0.55s intentional hold, zero parrot repeat)
+          // 1. High-certainty Sign Language Check (score >= 0.72, 650ms + 8 steady frames)
           const topGesture = results.gestures?.[0]?.[0];
-          const mpGesture = topGesture && topGesture.score >= 0.6 ? topGesture.categoryName : undefined;
+          const mpGesture = topGesture && topGesture.score >= 0.72 ? topGesture.categoryName : undefined;
           const handLm = results.landmarks?.[0];
           const classified = handLm ? classifyHandSign(handLm, mpGesture) : { letter: null, dailyKey: null, label: null };
 
@@ -349,22 +363,27 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
             handLabel = classified.label;
             const now = Date.now();
             if (heldGestureRef.current.name !== matchToken) {
-              heldGestureRef.current = { name: matchToken, since: now, fired: false };
-              setHoldProgress(20);
-              setDetectedZone(`Holding: ${classified.label}...`);
+              heldGestureRef.current = { name: matchToken, since: now, frames: 1, fired: false };
+              setHoldProgress(15);
+              setDetectedZone(`Confirming: ${classified.label}...`);
             } else {
+              heldGestureRef.current.frames += 1;
               const elapsed = now - heldGestureRef.current.since;
-              const pct = Math.min(100, Math.round((elapsed / 550) * 100));
+              const pct = Math.min(100, Math.round((elapsed / 650) * 100));
               setHoldProgress(pct);
 
-              if (elapsed >= 550 && !heldGestureRef.current.fired) {
+              if (
+                elapsed >= 650 &&
+                heldGestureRef.current.frames >= 8 &&
+                !heldGestureRef.current.fired
+              ) {
                 heldGestureRef.current.fired = true;
-                setDetectedZone(`Sign: ${classified.label}`);
+                setDetectedZone(`Sure: ${classified.label}`);
                 emitByMode(getDailyPhraseByKey(matchToken));
               }
             }
           } else if (!matchToken) {
-            heldGestureRef.current = { name: '', since: 0, fired: false };
+            heldGestureRef.current = { name: '', since: 0, frames: 0, fired: false };
             setHoldProgress(0);
           }
 
@@ -476,7 +495,9 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
 
       const idx = event.results.length - 1;
       const lastRes = event.results[idx];
-      const spoken = (lastRes?.[0]?.transcript || '').trim();
+      const alt = lastRes?.[0];
+      const spoken = (alt?.transcript || '').trim();
+      const conf = typeof alt?.confidence === 'number' ? alt.confidence : 1;
       if (!spoken) return;
       const formatted = spoken.charAt(0).toUpperCase() + spoken.slice(1);
 
@@ -484,6 +505,11 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
         if (idx <= lastFinalIdxRef.current) return;
         lastFinalIdxRef.current = idx;
         setSpeechProcessing(false);
+        // Only auto-speak when confident; otherwise write/display cleanly without guessing aloud
+        if (lastRes.isFinal && conf > 0 && conf < 0.65) {
+          setDetectedZone(`Low confidence ("${formatted}") — please repeat clearly`);
+          return;
+        }
         setDetectedZone(`Understood: "${formatted}"`);
         const mode = voiceModeRef.current;
         if (mode === 'write' || mode === 'both') {
@@ -645,7 +671,7 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
-    heldGestureRef.current = { name: '', since: 0, fired: false };
+    heldGestureRef.current = { name: '', since: 0, frames: 0, fired: false };
     setCamActive(false);
     setCamPaused(false);
     setHoldProgress(0);
