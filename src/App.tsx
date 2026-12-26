@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HeartHandshake, ArrowRight, Volume2 } from 'lucide-react';
+import { HeartHandshake, Volume2 } from 'lucide-react';
 import { type AssistiveDevice, type LangCode, UI_COPY } from './data/catalog';
 import { AccessibilityBar } from './components/AccessibilityBar';
 import { GuidedSolution, type NeedCategory } from './components/GuidedSolution';
@@ -22,7 +22,7 @@ export function App() {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(
-      `${copy.heroTitle}. ${copy.heroSubtitle}. Step 1: Tap what feels hard today. Step 2: See your free tool and helpful device. Step 3: Try the free tool right here.`
+      `${copy.heroTitle}. Tap Write Now, Speak Now, or Both to open the camera, or tap any quick button to speak.`
     );
     utter.lang = lang === 'hi' ? 'hi-IN' : lang === 'es' ? 'es-ES' : lang === 'ar' ? 'ar-SA' : 'en-US';
     utter.rate = 0.92;
@@ -44,11 +44,11 @@ export function App() {
         Skip to main content
       </a>
 
-      {/* Clean Senior-Friendly Sticky Header */}
+      {/* Minimalist Sticky Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-[#FAF9F6]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <a href="#" className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
               <HeartHandshake className="h-5 w-5" aria-hidden="true" />
             </div>
             <span className="text-lg font-extrabold tracking-tight text-slate-900">
@@ -60,14 +60,14 @@ export function App() {
             aria-label="Primary Navigation"
             className="hidden md:flex items-center gap-7 text-sm font-bold text-slate-700"
           >
-            <a href="#start" className="hover:text-teal-700 transition">
-              1. Pick Your Need
-            </a>
             <a href="#ai-tools" className="hover:text-teal-700 transition">
-              2. Free Help Tools
+              Speak &amp; Camera
+            </a>
+            <a href="#start" className="hover:text-teal-700 transition">
+              Find Help
             </a>
             <a href="#store" className="hover:text-teal-700 transition">
-              3. Helpful Devices
+              Devices
             </a>
           </nav>
 
@@ -84,64 +84,26 @@ export function App() {
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto max-w-6xl px-4 pb-24 space-y-16 sm:space-y-20">
-        {/* Warm, Clear Hero */}
-        <section className="pt-10 sm:pt-16 text-center max-w-3xl mx-auto space-y-6">
-          <p className="inline-block rounded-full bg-teal-50 border border-teal-200 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-teal-800">
-            {copy.heroBadge}
-          </p>
-
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.18]">
-            {copy.heroTitle}
-          </h1>
-
-          <p className="text-base sm:text-xl text-slate-700 leading-relaxed">
-            {copy.heroSubtitle}
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <a
-              href="#start"
-              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-teal-700 px-7 py-3.5 text-base font-bold text-white shadow-md hover:bg-teal-800 transition"
-            >
-              <span>Start Here (Step 1)</span>
-              <ArrowRight className="h-5 w-5" aria-hidden="true" />
-            </a>
+      <main id="main-content" className="mx-auto max-w-6xl px-4 pb-20 space-y-14">
+        {/* Compact Top Banner + Essential Tools FIRST (Above the Fold) */}
+        <section id="ai-tools" className="scroll-mt-20 pt-6 sm:pt-8 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                Sahara AI — Speak, Read &amp; Communicate Easily
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                Tap any situation button, or tap <strong>Write Now / Speak Now / Both</strong> to open the camera.
+              </p>
+            </div>
             <button
               type="button"
               onClick={readPageAloud}
-              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl border-2 border-slate-300 bg-white px-6 py-3.5 text-base font-bold text-slate-900 hover:border-teal-700 transition"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-4 py-2 text-xs sm:text-sm font-bold text-slate-900 hover:border-teal-700 transition"
             >
-              <Volume2 className="h-5 w-5 text-teal-700" aria-hidden="true" />
+              <Volume2 className="h-4 w-4 text-teal-700" aria-hidden="true" />
               <span>Listen to Guide</span>
             </button>
-          </div>
-        </section>
-
-        {/* Step 1 & Step 2 */}
-        <section id="start" className="scroll-mt-24">
-          <GuidedSolution
-            selectedNeed={selectedNeed}
-            onSelectNeed={setSelectedNeed}
-            onOpenTool={(tab) => setActiveToolTab(tab)}
-            onRequestDevice={(device) => setExternalDevice(device)}
-          />
-        </section>
-
-        {/* Step 3: Free Help Tools */}
-        <section id="ai-tools" className="scroll-mt-24 space-y-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-extrabold text-white">
-              3
-            </span>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Try Your Free Help Tool Here
-              </h2>
-              <p className="text-sm text-slate-600">
-                No login needed. Tap any big button to speak, read live words, or play an SOS alarm.
-              </p>
-            </div>
           </div>
 
           <AiAssistiveSuite
@@ -151,8 +113,18 @@ export function App() {
           />
         </section>
 
+        {/* Guided Need Matcher */}
+        <section id="start" className="scroll-mt-20 pt-2">
+          <GuidedSolution
+            selectedNeed={selectedNeed}
+            onSelectNeed={setSelectedNeed}
+            onOpenTool={(tab) => setActiveToolTab(tab)}
+            onRequestDevice={(device) => setExternalDevice(device)}
+          />
+        </section>
+
         {/* Helpful Devices Store */}
-        <section id="store" className="scroll-mt-24 space-y-5">
+        <section id="store" className="scroll-mt-20 space-y-5">
           <div className="space-y-1">
             <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">{copy.storeTitle}</h2>
             <p className="text-sm text-slate-600">{copy.storeSubtitle}</p>
