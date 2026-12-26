@@ -62,6 +62,10 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
   const [voiceMode, setVoiceMode] = useState<'write' | 'speak' | 'both'>('both');
   const voiceModeRef = useRef<'write' | 'speak' | 'both'>('both');
   const [scenarioFilter, setScenarioFilter] = useState<'all' | 'daily' | 'health' | 'mobility' | 'social'>('all');
+  const [autoScan, setAutoScan] = useState<boolean>(false);
+  const [scanIndex, setScanIndex] = useState<number>(0);
+  const autoScanRef = useRef<boolean>(false);
+  const scanIndexRef = useRef<number>(0);
   const [detectedZone, setDetectedZone] = useState<string>('Tap Write, Speak, or Both to open camera');
   const [holdProgress, setHoldProgress] = useState<number>(0);
   const [speechProcessing, setSpeechProcessing] = useState<boolean>(false);
@@ -136,6 +140,31 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
     voiceLangRef.current = code;
     const found = VOICE_LANGUAGES.find((v) => v.code === code) || VOICE_LANGUAGES[0];
     setMessage(found.phrases.water);
+  };
+
+  const filteredScenarios = ASSISTIVE_SCENARIOS.filter(
+    (s) => scenarioFilter === 'all' || s.category === scenarioFilter
+  );
+
+  useEffect(() => {
+    autoScanRef.current = autoScan;
+    if (!autoScan) return;
+    const timer = window.setInterval(() => {
+      setScanIndex((prev) => {
+        const next = filteredScenarios.length > 0 ? (prev + 1) % filteredScenarios.length : 0;
+        scanIndexRef.current = next;
+        return next;
+      });
+    }, 2200);
+    return () => window.clearInterval(timer);
+  }, [autoScan, filteredScenarios.length]);
+
+  const selectScannedScenario = () => {
+    const item = filteredScenarios[scanIndexRef.current];
+    if (!item) return;
+    const text = voiceLangRef.current.startsWith('hi') ? item.hi : item.en;
+    setDetectedZone(`Auto-Scan Selected: ${item.label}`);
+    emitByMode(text);
   };
 
   useEffect(() => {
@@ -446,13 +475,17 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               if (eyeClosedSinceRef.current.since === 0) {
                 eyeClosedSinceRef.current = { since: now, fired: false };
               } else if (
-                now - eyeClosedSinceRef.current.since >= 1200 &&
+                now - eyeClosedSinceRef.current.since >= (autoScanRef.current ? 750 : 1200) &&
                 !eyeClosedSinceRef.current.fired
               ) {
                 eyeClosedSinceRef.current.fired = true;
                 eyeStatus = 'Eye-Hold Signal!';
-                setDetectedZone('Eye-Hold -> Need Help');
-                emitByMode(QUICK_PHRASE_EYE_HELP());
+                if (autoScanRef.current) {
+                  selectScannedScenario();
+                } else {
+                  setDetectedZone('Eye-Hold -> Need Help');
+                  emitByMode(QUICK_PHRASE_EYE_HELP());
+                }
               }
             } else {
               eyeClosedSinceRef.current = { since: 0, fired: false };
@@ -477,8 +510,12 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                 if (dy > 0.085 && dy > dx * 1.8) {
                   lastNodShakeRef.current = now;
                   headHistoryRef.current = [];
-                  setDetectedZone('Head Nod -> Yes');
-                  emitByMode(getDailyPhraseByKey('yes'));
+                  if (autoScanRef.current) {
+                    selectScannedScenario();
+                  } else {
+                    setDetectedZone('Head Nod -> Yes');
+                    emitByMode(getDailyPhraseByKey('yes'));
+                  }
                 } else if (dx > 0.095 && dx > dy * 1.8) {
                   lastNodShakeRef.current = now;
                   headHistoryRef.current = [];
@@ -983,12 +1020,16 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
               <p className="text-sm sm:text-base font-bold text-teal-800">
                 Tap any everyday situation below to speak immediately:
               </p>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1 items-center">
                 {(['all', 'daily', 'health', 'mobility', 'social'] as const).map((cat) => (
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setScenarioFilter(cat)}
+                    onClick={() => {
+                      setScenarioFilter(cat);
+                      setScanIndex(0);
+                      scanIndexRef.current = 0;
+                    }}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-bold capitalize transition ${
                       scenarioFilter === cat
                         ? 'bg-teal-700 text-white'
@@ -998,14 +1039,32 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                     {cat}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setAutoScan((v) => !v)}
+                  aria-pressed={autoScan}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition border ${
+                    autoScan
+                      ? 'border-amber-600 bg-amber-500 text-slate-950 animate-pulse'
+                      : 'border-teal-700 bg-white text-teal-800 hover:bg-teal-50'
+                  }`}
+                >
+                  {autoScan ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                  <span>Auto-Scan</span>
+                </button>
               </div>
             </div>
 
+            {autoScan && (
+              <p className="text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2">
+                Auto-Scan Active: Hold eyes closed (0.75s) or nod your head when your needed option is highlighted!
+              </p>
+            )}
+
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[210px] overflow-y-auto pr-1">
-              {ASSISTIVE_SCENARIOS.filter(
-                (s) => scenarioFilter === 'all' || s.category === scenarioFilter
-              ).map((s) => {
+              {filteredScenarios.map((s, idx) => {
                 const text = voiceLangCode.startsWith('hi') ? s.hi : s.en;
+                const isScanned = autoScan && idx === scanIndex;
                 return (
                   <button
                     key={s.id}
@@ -1014,7 +1073,11 @@ export const AiAssistiveSuite: React.FC<AiAssistiveSuiteProps> = ({
                       setMessage(text);
                       speakText(text);
                     }}
-                    className="min-h-[44px] rounded-2xl border-2 border-teal-200 bg-teal-50 px-3 py-2 text-xs sm:text-sm font-bold text-teal-900 hover:bg-teal-100 transition text-center"
+                    className={`min-h-[44px] rounded-2xl border-2 px-3 py-2 text-xs sm:text-sm font-bold transition text-center ${
+                      isScanned
+                        ? 'border-amber-500 bg-amber-100 text-slate-950 ring-2 ring-amber-500 scale-[1.03]'
+                        : 'border-teal-200 bg-teal-50 text-teal-900 hover:bg-teal-100'
+                    }`}
                   >
                     {s.label}
                   </button>
